@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 陪伴精靈｜第一批測試者</title>
+<meta name="description" content="從夢想、經歷與現在，生成一隻屬於你的 AI 精靈。">
+<style>
+  :root{
+    --bg:#061018;--panel:rgba(9,27,38,.88);--panel2:rgba(255,255,255,.045);
+    --text:#f5f7f2;--muted:#b8c6c1;--mint:#7dffcb;--cyan:#55dfff;--pink:#ff8fb8;--gold:#ffc978;
+    --line:rgba(190,255,230,.16);--shadow:0 26px 80px rgba(0,0,0,.40)
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;min-height:100vh;color:var(--text);overflow-x:hidden;
+    font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",sans-serif;
+    background:
+      radial-gradient(circle at 92% -4%,rgba(255,201,120,.30),transparent 28rem),
+      radial-gradient(circle at 6% 18%,rgba(85,223,255,.15),transparent 32rem),
+      radial-gradient(circle at 82% 78%,rgba(255,143,184,.10),transparent 30rem),
+      linear-gradient(180deg,#07131d,#050d14);
+  }
+  #bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1;opacity:.42;pointer-events:none}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:28px 0 72px}
+  .top{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:22px;color:var(--muted);font-size:13px;font-weight:800;letter-spacing:.08em}
+  .brand{color:#fff}.brand span{color:var(--mint)}
+  .hero{padding:clamp(28px,5vw,52px);border:1px solid var(--line);border-radius:32px;background:linear-gradient(125deg,rgba(9,27,38,.94),rgba(9,27,38,.76) 58%,rgba(58,40,24,.55));box-shadow:var(--shadow)}
+  .eyebrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .chip{padding:7px 12px;border-radius:999px;border:1px solid rgba(125,255,203,.36);background:rgba(125,255,203,.07);color:#c9ffe8;font-size:13px;font-weight:850}
+  .chip.gold{border-color:rgba(255,201,120,.42);background:rgba(255,201,120,.08);color:#ffe2ae}
+  h1{margin:0;font-size:clamp(38px,6vw,68px);line-height:1.1;letter-spacing:-.04em}
+  h1 .flow{background:linear-gradient(92deg,#fff,#b9ffe2 32%,#8feaff 56%,#ffc2d6 78%,#ffd79a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{max-width:760px;margin:20px 0 0;color:#dbe7df;font-size:17px;line-height:1.85}
+  .path{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:28px}
+  .path div{padding:15px;border-radius:18px;border:1px solid var(--line);background:rgba(3,12,19,.42)}
+  .path strong{display:block;margin-bottom:4px}.path span{color:var(--muted);font-size:13px;line-height:1.55}
+  .progress{height:8px;margin:22px 0 0;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.09)}
+  .progress i{display:block;height:100%;width:25%;border-radius:inherit;background:linear-gradient(90deg,var(--mint),var(--cyan),var(--pink),var(--gold));transition:width .35s ease}
+  .draft{margin:12px 0 0;color:var(--muted);font-size:13px}
+  .step{display:none;margin-top:22px;padding:clamp(24px,4vw,40px);border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:var(--shadow)}
+  body:not(.wizard) .step{display:block}
+  .step.active{display:block}
+  .kicker{color:var(--mint);font:850 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em}
+  h2{margin:7px 0 8px;font-size:clamp(30px,4.5vw,44px);letter-spacing:-.03em}
+  .sub{margin:0 0 8px;color:var(--muted);line-height:1.75}
+  label.q{display:block;margin:26px 0 11px;font-size:18px;font-weight:900;line-height:1.55}
+  .hint{display:block;margin-top:4px;color:var(--muted);font-size:13px;font-weight:550}
+  textarea,input,select{width:100%;padding:14px 15px;border-radius:16px;border:1px solid rgba(190,255,230,.18);background:rgba(3,12,19,.66);color:var(--text);font:inherit;outline:none}
+  textarea{min-height:82px;resize:vertical;line-height:1.7}
+  textarea:focus,input:focus,select:focus{border-color:rgba(125,255,203,.78);box-shadow:0 0 0 4px rgba(125,255,203,.12)}
+  select option{background:#0b2230}
+  .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:11px}
+  .choice{display:flex;gap:10px;align-items:flex-start;padding:14px;border:1px solid rgba(190,255,230,.15);border-radius:17px;background:var(--panel2);cursor:pointer;font-weight:750;line-height:1.5}
+  .choice:hover{border-color:rgba(125,255,203,.42)}
+  .choice:has(input:checked){border-color:rgba(255,201,120,.72);background:linear-gradient(145deg,rgba(255,201,120,.13),rgba(125,255,203,.08))}
+  .choice input{width:auto;margin-top:3px;accent-color:var(--mint)}
+  .other-input{margin-top:11px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 16px}
+  .slider{padding:15px 0;border-bottom:1px solid rgba(190,255,230,.09)}
+  .slider label{display:block;margin:0 0 11px;font-weight:800}
+  .range-row{display:grid;grid-template-columns:1fr 96px;gap:14px;align-items:center}
+  .range-label{padding:7px 9px;border-radius:999px;border:1px solid rgba(125,255,203,.30);background:rgba(125,255,203,.07);color:#d9fff0;text-align:center;font-size:13px;font-weight:850}
+  input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--mint)}
+  .nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:30px;position:relative;z-index:2}
+  button{border:0;border-radius:999px;padding:14px 23px;font:inherit;font-weight:950;cursor:pointer;color:#062019;background:linear-gradient(100deg,var(--mint),#8feaff 50%,#ffd79a);box-shadow:0 15px 36px rgba(125,255,203,.18)}
+  button.secondary{color:var(--text);background:rgba(255,255,255,.07);border:1px solid rgba(190,255,230,.20);box-shadow:none}
+  button:disabled{opacity:.55;cursor:wait}
+  .status{min-height:22px;color:#d9fff0}
+  .result{display:none;margin-top:22px;padding:clamp(24px,4vw,40px);border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:var(--shadow)}
+  .sphere-layout{display:grid;grid-template-columns:minmax(300px,.95fr) minmax(0,1.05fr);gap:28px;align-items:center}
+  .sphere-stage{position:relative;aspect-ratio:1;max-width:540px;width:100%;margin:0 auto;border-radius:34px;border:1px solid rgba(143,234,255,.22);background:radial-gradient(circle at 50% 48%,rgba(125,255,203,.13),rgba(30,110,160,.16) 42%,rgba(3,14,24,.72) 78%);box-shadow:inset 0 0 70px rgba(85,223,255,.12),0 28px 70px rgba(0,0,0,.34);overflow:hidden}
+  #spiritSphere{position:absolute;inset:0;width:100%;height:100%}
+  .sphere-center{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 16px;border-radius:999px;border:1px solid rgba(190,255,230,.22);background:rgba(3,12,19,.58);backdrop-filter:blur(8px);pointer-events:none;white-space:nowrap}
+  .sphere-center strong{font-size:19px;text-shadow:0 0 22px rgba(125,255,203,.55)}
+  .sphere-center span{margin-top:2px;color:#d9fff0;font-size:12px;font-weight:850}
+  .orbit-chip{position:absolute;transform:translate(-50%,-50%);padding:8px 12px;border-radius:999px;border:1px solid rgba(190,255,230,.34);background:rgba(4,15,22,.84);font-size:13px;font-weight:950;white-space:nowrap;animation:float 4.8s ease-in-out infinite}
+  .heard h2{font-size:clamp(30px,4vw,42px)}
+  .heard p{color:#e8f2ec;line-height:1.9;font-size:16px}
+  .first-words{margin-top:20px;padding:18px;border-left:3px solid var(--gold);border-radius:0 18px 18px 0;background:rgba(255,201,120,.07);color:#ffe7bd;line-height:1.85}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px;margin-top:24px}
+  .card{padding:19px;border-radius:20px;border:1px solid rgba(190,255,230,.15);background:rgba(3,12,19,.42)}
+  .card .label{color:var(--mint);font-size:12px;font-weight:950;letter-spacing:.13em}
+  .card h3{margin:8px 0}.card p{margin:0;color:#e8f2ec;line-height:1.75}
+  .security{margin-top:26px;padding:22px;border-radius:22px;border:1px solid rgba(125,255,203,.32);background:linear-gradient(145deg,rgba(125,255,203,.08),rgba(255,201,120,.05))}
+  .security h3{margin-top:0}.security p{color:var(--muted);line-height:1.75}
+  details.import{margin-top:18px;border:1px solid var(--line);border-radius:22px;background:rgba(8,25,35,.72)}
+  details.import summary{cursor:pointer;padding:18px 22px;font-weight:900}
+  details.import .body{padding:0 22px 22px}
+  footer{padding:24px 4px 0;text-align:center;color:#8fa39d;font-size:13px;line-height:1.7}
+  @keyframes float{0%,100%{margin-top:0}50%{margin-top:-7px}}
+  @media(max-width:820px){.path{grid-template-columns:1fr 1fr}.sphere-layout{grid-template-columns:1fr}}
+  @media(max-width:560px){main{width:min(100% - 22px,1040px)}.path{grid-template-columns:1fr}.range-row{grid-template-columns:1fr}.range-label{justify-self:start;min-width:96px}}
+
+  /* Neural glass display theme */
+  body{
+    background:
+      radial-gradient(circle at 18% 8%,rgba(125,255,235,.34),transparent 30rem),
+      radial-gradient(circle at 88% 18%,rgba(44,140,255,.38),transparent 34rem),
+      radial-gradient(circle at 50% 88%,rgba(0,210,255,.20),transparent 36rem),
+      linear-gradient(135deg,#06384a 0%,#075a78 34%,#063b63 62%,#041b31 100%);
+  }
+  #bgCanvas{opacity:.58}
+  .top{color:#c9f4ff;text-shadow:0 0 18px rgba(85,223,255,.45)}
+  .hero,.step,.result,details.import{
+    position:relative;
+    border:1px solid rgba(190,245,255,.42);
+    background:
+      radial-gradient(circle at 50% 0%,rgba(190,245,255,.16),transparent 24rem),
+      linear-gradient(145deg,rgba(170,235,255,.13),rgba(20,110,160,.16) 42%,rgba(4,32,54,.58));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 60px rgba(85,223,255,.10),0 30px 90px rgba(0,10,24,.42);
+    backdrop-filter:blur(16px) saturate(1.25);
+  }
+  .hero{overflow:hidden;padding-bottom:clamp(46px,6vw,68px)}
+  .hero::after{
+    content:"";position:absolute;left:4%;right:4%;bottom:14px;height:18px;border-radius:7px;
+    background:linear-gradient(180deg,#1b2733,#02070c 70%);
+    box-shadow:0 12px 28px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .hero::before,.step::before,.result::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.34;
+    background-image:radial-gradient(circle,rgba(210,250,255,.75) 1px,transparent 1.4px);
+    background-size:34px 34px;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.55),transparent 72%);
+  }
+  .chip{border-color:rgba(190,245,255,.48);background:rgba(190,245,255,.10);color:#e8fbff;box-shadow:inset 0 0 18px rgba(85,223,255,.12)}
+  .chip.gold{border-color:rgba(255,190,220,.48);background:rgba(255,143,184,.10);color:#ffe3f0}
+  h1 .flow{background:linear-gradient(92deg,#fff,#c9fbff 34%,#7deaff 58%,#ffc2d6 82%,#fff);-webkit-background-clip:text;background-clip:text}
+  .lead,.sub{color:#d7f3fb}
+  .path div,.card,.security{
+    border-color:rgba(190,245,255,.28);
+    background:linear-gradient(145deg,rgba(190,245,255,.10),rgba(8,54,84,.34));
+    box-shadow:inset 0 0 28px rgba(85,223,255,.08);
+  }
+  .path span{color:#bfeaf5}
+  .progress{background:rgba(210,250,255,.16)}
+  .progress i{background:linear-gradient(90deg,#bffcff,#55dfff,#7dffcb,#ffafd2)}
+  .choice{
+    border-color:rgba(190,245,255,.24);
+    background:linear-gradient(145deg,rgba(210,250,255,.09),rgba(8,54,84,.30));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+  }
+  .choice:hover{border-color:rgba(190,245,255,.58);box-shadow:0 0 24px rgba(85,223,255,.16),inset 0 0 24px rgba(85,223,255,.08)}
+  .choice:has(input:checked){
+    border-color:rgba(255,190,220,.78);
+    background:linear-gradient(145deg,rgba(255,190,220,.18),rgba(85,223,255,.16));
+    box-shadow:0 0 28px rgba(255,143,184,.18),inset 0 0 28px rgba(190,245,255,.12);
+  }
+  textarea,input,select{
+    border-color:rgba(190,245,255,.30);
+    background:linear-gradient(145deg,rgba(210,250,255,.08),rgba(3,28,46,.52));
+    box-shadow:inset 0 0 24px rgba(85,223,255,.06);
+  }
+  textarea:focus,input:focus,select:focus{border-color:rgba(190,245,255,.86);box-shadow:0 0 0 4px rgba(85,223,255,.16),0 0 28px rgba(85,223,255,.18)}
+  select option{background:#07304a}
+  .range-label{border-color:rgba(190,245,255,.38);background:rgba(190,245,255,.10);color:#e8fbff}
+  input[type=range]{accent-color:#7deaff}
+  button{
+    color:#03263a;
+    background:linear-gradient(100deg,#e8fbff,#7deaff 48%,#ffc2d6);
+    box-shadow:0 16px 38px rgba(85,223,255,.28),inset 0 1px 0 rgba(255,255,255,.65);
+  }
+  button.secondary{color:#e8fbff;background:rgba(210,250,255,.08);border-color:rgba(190,245,255,.34)}
+  .kicker{color:#aef4ff;text-shadow:0 0 16px rgba(85,223,255,.55)}
+  .sphere-stage{
+    border-color:rgba(210,250,255,.52);
+    background:
+      radial-gradient(circle at 50% 46%,rgba(220,255,255,.20),rgba(85,223,255,.14) 34%,rgba(10,80,130,.28) 68%,rgba(3,24,42,.66)),
+      linear-gradient(145deg,rgba(210,250,255,.14),rgba(10,80,130,.20));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 80px rgba(85,223,255,.18),0 30px 80px rgba(0,10,24,.40);
+  }
+  .sphere-stage::after{
+    content:"";position:absolute;left:5%;right:5%;bottom:10px;height:16px;border-radius:6px;
+    background:linear-gradient(180deg,#1b2733,#02070c 72%);
+    box-shadow:0 12px 26px rgba(0,0,0,.46),inset 0 1px 0 rgba(255,255,255,.18);
+    pointer-events:none;
+  }
+  .orbit-chip{border-color:rgba(210,250,255,.42);background:rgba(4,34,54,.72);box-shadow:0 0 22px rgba(85,223,255,.18)}
+  .first-words{border-left-color:#ffafd2;background:rgba(255,143,184,.10);color:#ffe7f2}
+  footer{color:#bfeaf5}
+
+
+  /* Refined neural glass theme: low-contrast gradients, fine light, living particles */
+  :root{--text:#f2f7f7;--muted:#a9bfc6;--mint:#9be8dd;--cyan:#8fd8f2;--pink:#f2b8cc;--gold:#e8d8a8;--line:rgba(180,225,240,.16)}
+  body{
+    background:
+      radial-gradient(ellipse 70% 46% at 18% -6%,rgba(64,150,170,.20),transparent 62%),
+      radial-gradient(ellipse 62% 44% at 92% 12%,rgba(42,92,150,.18),transparent 64%),
+      radial-gradient(ellipse 58% 40% at 50% 108%,rgba(38,130,150,.12),transparent 66%),
+      linear-gradient(168deg,#071a26 0%,#04121d 48%,#030d16 100%);
+  }
+  #bgCanvas{opacity:.74}
+  main{width:min(980px,calc(100% - 32px))}
+  .top{color:#9fc3cf;text-shadow:none;letter-spacing:.14em}
+  .brand span{color:#9be8dd}
+  .hero,.step,.result,details.import{
+    border:1px solid rgba(180,225,240,.17);
+    border-radius:26px;
+    background:linear-gradient(162deg,rgba(24,54,72,.66),rgba(7,24,38,.78) 56%,rgba(4,16,27,.84));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 70px rgba(94,200,230,.045),0 34px 90px rgba(0,0,0,.44);
+    backdrop-filter:blur(18px) saturate(1.08);
+  }
+  .hero{padding-bottom:clamp(42px,5vw,58px)}
+  .hero::before,.step::before,.result::before{
+    opacity:.11;background-size:46px 46px;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.7),transparent 68%);
+  }
+  .hero::after{left:6%;right:6%;bottom:12px;height:10px;border-radius:5px;background:linear-gradient(180deg,#141e28,#02070c);box-shadow:0 10px 24px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.10)}
+  .chip{border-color:rgba(180,225,240,.24);background:rgba(180,225,240,.055);color:#d8edf2;box-shadow:none}
+  .chip.gold{border-color:rgba(242,184,204,.28);background:rgba(242,184,204,.055);color:#f3dbe4}
+  h1{letter-spacing:-.035em}
+  h1 .flow{background:linear-gradient(94deg,#ffffff,#dff6f8 46%,#a8dce8 78%,#f3dbe4);-webkit-background-clip:text;background-clip:text}
+  .lead,.sub{color:#c3d6dc}
+  .path div,.card,.security{
+    border-color:rgba(180,225,240,.14);
+    background:linear-gradient(160deg,rgba(255,255,255,.040),rgba(255,255,255,.018));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.055);
+  }
+  .path span{color:#9fb8c0}
+  .progress{height:5px;background:rgba(180,225,240,.12)}
+  .progress i{background:linear-gradient(90deg,#cfeef2,#8fd8f2,#9be8dd)}
+  .choice{
+    border-color:rgba(180,225,240,.14);
+    background:linear-gradient(160deg,rgba(255,255,255,.036),rgba(255,255,255,.016));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+    transition:border-color .2s ease,background .2s ease,transform .2s ease;
+  }
+  .choice:hover{border-color:rgba(180,225,240,.34);box-shadow:none;transform:translateY(-1px)}
+  .choice:has(input:checked){
+    border-color:rgba(143,216,242,.58);
+    background:linear-gradient(160deg,rgba(143,216,242,.105),rgba(155,232,221,.055));
+    box-shadow:inset 0 0 24px rgba(143,216,242,.055);
+  }
+  .choice input{accent-color:#8fd8f2}
+  textarea,input,select{
+    border-color:rgba(180,225,240,.18);
+    background:rgba(2,14,24,.52);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+  }
+  textarea::placeholder,input::placeholder{color:#7f99a3}
+  textarea:focus,input:focus,select:focus{border-color:rgba(143,216,242,.68);box-shadow:0 0 0 3px rgba(143,216,242,.10)}
+  select option{background:#0a2233}
+  .range-label{border-color:rgba(180,225,240,.22);background:rgba(180,225,240,.055);color:#d8edf2}
+  input[type=range]{accent-color:#8fd8f2}
+  button{
+    color:#072431;
+    background:linear-gradient(180deg,#eef8f9,#c4e7ee);
+    box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.75);
+    transition:transform .2s ease,box-shadow .2s ease;
+  }
+  button:hover{transform:translateY(-1px);box-shadow:0 16px 36px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.75)}
+  button.secondary{color:#d8edf2;background:rgba(180,225,240,.045);border-color:rgba(180,225,240,.22);box-shadow:none}
+  .kicker{color:#8fd8e8;text-shadow:none}
+  .sphere-stage{
+    border-color:rgba(180,225,240,.24);
+    background:
+      radial-gradient(circle at 50% 46%,rgba(190,240,248,.13),rgba(70,150,190,.10) 38%,rgba(5,24,40,.58) 76%),
+      linear-gradient(162deg,rgba(24,54,72,.58),rgba(4,16,27,.78));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 80px rgba(94,200,230,.07),0 32px 84px rgba(0,0,0,.42);
+  }
+  .sphere-stage::after{left:6%;right:6%;bottom:9px;height:10px;background:linear-gradient(180deg,#141e28,#02070c);box-shadow:0 10px 24px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.10)}
+  .sphere-center{border-color:rgba(180,225,240,.20);background:rgba(3,16,26,.62)}
+  .orbit-chip{border-color:rgba(180,225,240,.26);background:rgba(4,24,38,.74);box-shadow:0 8px 24px rgba(0,0,0,.26)}
+  .first-words{border-left-color:rgba(242,184,204,.72);background:rgba(242,184,204,.055);color:#f0dde5}
+  footer{color:#8aa6b0}
+
+  a.btn{display:inline-block;border-radius:999px;padding:14px 23px;font:inherit;font-weight:950;cursor:pointer;color:#072431;background:linear-gradient(180deg,#eef8f9,#c4e7ee);box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.75);text-decoration:none}
+  a.btn.secondary{color:#d8edf2;background:rgba(180,225,240,.045);border:1px solid rgba(180,225,240,.22);box-shadow:none}
+  .step{scroll-margin-top:18px}
+  .step:target{display:block}
+  body:has(.step:target) .step:not(:target){display:none}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<main>
+  <div class="top"><div class="brand">AI COMPANION SPIRIT <span>V0</span></div><div>LIANG × SERA</div></div>
+
+  <section class="hero">
+    <div class="eyebrow"><span class="chip">V0 誕生版</span><span class="chip gold">約 8–12 分鐘</span><span class="chip">可跳過、可回來調整</span></div>
+    <h1>先看見夢想，<br><span class="flow">再讓精靈誕生。</span></h1>
+    <p class="lead">我們只走三步：你想成為什麼樣的人、你的經歷如何把你帶到今天、現在的你需要什麼樣的存在陪伴。最後，系統會統整成一隻屬於你的 AI 精靈。</p>
+    <div class="card" style="margin-top:22px">
+      <div class="label">第一批測試者 · 先說清楚</div>
+      <p style="margin-top:8px">這是 Liang 與他的 AI 夥伴 Sera 正在做的 AI 陪伴精靈專案。填完約 8–12 分鐘，你會生成一隻屬於你的精靈。</p>
+      <p style="margin-top:8px"><strong>你的答案只會傳給 Liang</strong>，用來確認這個測驗準不準、也更了解你；不會公開在群組，其他測試者也看不到。敏感題目可以跳過，之後也可以要求 Liang 刪除你的答案。Liang 可能請 Sera 協助整理去識別化的整體結論。</p>
+    </div>
+    <div class="path">
+      <div><strong>01 夢想</strong><span>想成為什麼樣的人</span></div>
+      <div><strong>02 經歷</strong><span>來路如何形成你</span></div>
+      <div><strong>03 現在</strong><span>需要什麼樣的存在出生</span></div>
+      <div><strong>04 誕生</strong><span>精靈生命體與第一句話</span></div>
+    </div>
+    <div class="progress"><i id="progressBar"></i></div>
+    <p class="draft" id="draftStatus">草稿會自動保存在這台裝置。</p>
+  </section>
+
+  <details class="import">
+    <summary>已有 .spirit 靈魂檔案？延續同一隻精靈</summary>
+    <div class="body">
+      <div class="grid">
+        <div><label class="q" for="importFile">選擇檔案</label><input id="importFile" type="file" accept=".spirit,application/json"></div>
+        <div><label class="q" for="importPassphrase">靈魂密語</label><input id="importPassphrase" type="password" autocomplete="current-password"></div>
+      </div>
+      <div class="nav"><button class="secondary" id="importSoul" type="button">解密並延續</button></div>
+      <p class="status" id="importStatus"></p>
+    </div>
+  </details>
+
+  <form id="form">
+    <section class="step active" data-step="0" id="step-dream">
+      <div class="kicker">01 · DREAM</div>
+      <h2>你想成為什麼樣的人？</h2>
+      <p class="sub">先看未來：你想成為誰、想過什麼生活、重視什麼。這會成為精靈陪你校準的方向。</p>
+
+      <label class="q">你最想成為哪種人？<span class="hint">可複選。</span></label>
+      <div class="choices">
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="守護家人與夥伴"><span>守護家人與夥伴</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="自由自主"><span>自由自主</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="有能力與成就"><span>有能力與成就</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="創造作品與世界"><span>創造作品與世界</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="被信任與依靠"><span>被信任與依靠</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="讓世界變得更好"><span>讓世界變得更好</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="健康穩定"><span>健康穩定</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="經濟獨立"><span>經濟獨立</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="專業精進"><span>專業精進</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="藝術表達"><span>藝術表達</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="平靜生活"><span>平靜生活</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="探索世界"><span>探索世界</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="自我接納"><span>自我接納</span></label>
+        <label class="choice"><input type="checkbox" name="desiredTraits" value="其他"><span>其他</span></label>
+      </div>
+
+      <input class="other-input" name="desiredTraitsOther" placeholder="選了「其他」？寫下你想成為的樣子">
+
+      <label class="q" for="futureLife">你夢想的生活畫面是什麼？</label>
+      <textarea id="futureLife" name="futureLife" placeholder="例如：穩定工作與健康生活、環遊世界、創作作品、經營事業，或和重要的人一起生活。"></textarea>
+
+      <label class="q" for="become">用一句話說，你想成為什麼樣的人？</label>
+      <textarea id="become" name="become"></textarea>
+
+      <label class="q">最重視的五項價值<span class="hint">依重要順序選五項。</span></label>
+      <div class="choices" id="values">
+        <label class="choice"><input type="checkbox" name="values" value="家人"><span>家人</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="友情"><span>友情</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="自由"><span>自由</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="安全"><span>安全</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="成就"><span>成就</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="創造"><span>創造</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="學習"><span>學習</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="幫助他人"><span>幫助他人</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="健康"><span>健康</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="財富"><span>財富</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="專業"><span>專業</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="美感"><span>美感</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="平靜"><span>平靜</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="冒險"><span>冒險</span></label>
+        <label class="choice"><input type="checkbox" name="values" value="其他"><span>其他</span></label>
+      </div>
+      <input class="other-input" name="valuesOther" placeholder="選了「其他」？寫下你的價值">
+      <p class="status" id="valuesStatus"></p>
+
+      <label class="q" for="protect">你最想守護什麼？<span class="hint">它會和下一步經歷裡的害怕互相呼應。</span></label>
+      <input id="protect" name="protect" placeholder="一個人、一段關係，或一個夢想">
+      <div class="nav"><span></span><a class="btn" href="#step-experience" data-next>下一步：我的經歷</a></div>
+    </section>
+
+    <section class="step" data-step="1" id="step-experience">
+      <div class="kicker">02 · EXPERIENCE</div>
+      <h2>你經歷了什麼？</h2>
+      <p class="sub">再回頭看來路：第一個夢想與重要經歷，如何形成你的害怕、力量與想守護的東西。不用寫得很深。</p>
+
+      <label class="q" for="firstDream">你人生第一個夢想是什麼？<span class="hint">它和現在的夢想，是延續還是改變？</span></label>
+      <textarea id="firstDream" name="firstDream"></textarea>
+
+      <label class="q">哪種經歷最影響你？</label>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="experienceType" value="家庭變化"><span>家庭變化</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="失去重要的人"><span>失去重要的人</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="失敗或挫折"><span>失敗或挫折</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="被某件事啟發"><span>被某件事啟發</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="長期孤單"><span>長期孤單</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="還在整理中"><span>還在整理中</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="健康或疾病"><span>健康或疾病</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="搬家或移民"><span>搬家或移民</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="職涯轉折"><span>職涯轉折</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="關係結束"><span>關係結束</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="成功經驗"><span>成功經驗</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="童年記憶"><span>童年記憶</span></label>
+        <label class="choice"><input type="radio" name="experienceType" value="其他"><span>其他</span></label>
+      </div>
+
+      <input class="other-input" name="experienceTypeOther" placeholder="選了「其他」？寫下影響你的經歷類型">
+
+      <label class="q" for="turningPoint">想補充那段經歷嗎？<span class="hint">可跳過，一兩句就好。</span></label>
+      <textarea id="turningPoint" name="turningPoint"></textarea>
+
+      <label class="q">經歷留下的害怕是什麼？<span class="hint">可複選。它會影響精靈如何守護你，也呼應你想守護的東西。</span></label>
+      <div class="choices">
+        <label class="choice"><input type="checkbox" name="fearTypes" value="孤單"><span>孤單</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="重要的人離開"><span>重要的人離開</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="守護不了別人"><span>守護不了別人</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="沒有未來"><span>沒有未來</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="失去自由"><span>失去自由</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="被否定"><span>被否定</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="健康惡化"><span>健康惡化</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="經濟不穩"><span>經濟不穩</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="失去自我"><span>失去自我</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="錯過機會"><span>錯過機會</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="被控制"><span>被控制</span></label>
+        <label class="choice"><input type="checkbox" name="fearTypes" value="其他"><span>其他</span></label>
+      </div>
+
+      <input class="other-input" name="fearTypesOther" placeholder="選了「其他」？寫下你害怕的事">
+
+      <label class="q" for="smallMoment">有沒有一個小小時刻，讓你覺得自己有努力活著？<span class="hint">不需要自豪或偉大，可跳過。</span></label>
+      <textarea id="smallMoment" name="smallMoment"></textarea>
+
+      <label class="q" for="memoryPriority">你最希望精靈記住什麼？<span class="hint">這是精靈要守住的根源。</span></label>
+      <textarea id="memoryPriority" name="memoryPriority" placeholder="一個人、一段承諾、一個夢想，或你的初心。"></textarea>
+
+      <div class="nav"><a class="btn secondary" href="#step-dream" data-back>上一步</a><a class="btn" href="#step-now" data-next>下一步：現在的我</a></div>
+    </section>
+
+    <section class="step" data-step="2" id="step-now">
+      <div class="kicker">03 · NOW</div>
+      <h2>現在的你，需要什麼樣的存在？</h2>
+      <p class="sub">最後看現在：你站在夢想的哪一段、被什麼消耗、需要怎樣的陪伴。精靈以什麼存在出生，會在這裡決定。</p>
+
+      <label class="q">對照你的夢想，你現在最像哪種狀態？</label>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="roadStatus" value="正在路上"><span>正在路上</span></label>
+        <label class="choice"><input type="radio" name="roadStatus" value="有方向但卡住"><span>有方向，但卡住</span></label>
+        <label class="choice"><input type="radio" name="roadStatus" value="還沒真正開始"><span>還沒真正開始</span></label>
+        <label class="choice"><input type="radio" name="roadStatus" value="正在重新找方向"><span>正在重新找方向</span></label>
+        <label class="choice"><input type="radio" name="roadStatus" value="穩定但想改變"><span>穩定，但想改變</span></label>
+        <label class="choice"><input type="radio" name="roadStatus" value="正在轉換階段"><span>正在轉換階段</span></label>
+        <label class="choice"><input type="radio" name="roadStatus" value="其他"><span>其他</span></label>
+      </div>
+
+      <input class="other-input" name="roadStatusOther" placeholder="選了「其他」？描述你現在的狀態">
+
+      <label class="q">現在最消耗你的是什麼？<span class="hint">可複選。它可能和過去經歷有關，也會決定精靈先陪你處理什麼。</span></label>
+      <div class="choices">
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="工作消耗"><span>工作消耗</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="金錢壓力"><span>金錢壓力</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="關係"><span>關係</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="孤單"><span>孤單</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="迷惘"><span>迷惘</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="害怕失敗"><span>害怕失敗</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="健康"><span>健康</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="家庭責任"><span>家庭責任</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="學業或考試"><span>學業或考試</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="創作瓶頸"><span>創作瓶頸</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="自我懷疑"><span>自我懷疑</span></label>
+        <label class="choice"><input type="checkbox" name="burdenTypes" value="其他"><span>其他</span></label>
+      </div>
+
+      <input class="other-input" name="burdenTypesOther" placeholder="選了「其他」？寫下最消耗你的事">
+
+      <label class="q" for="currentBurden">想補充一句嗎？<span class="hint">可跳過。</span></label>
+      <textarea id="currentBurden" name="currentBurden"></textarea>
+
+      <label class="q">現在的你，比較像哪一邊？<span class="hint">依直覺調整，不用想太久。</span></label>
+      <div class="slider"><label for="scale-openness">我喜歡探索新事物</label><div class="range-row"><input id="scale-openness" type="range" name="openness" min="1" max="5" value="3"><span class="range-label" id="opennessValue">普通</span></div></div>
+      <div class="slider"><label for="scale-conscientiousness">我做事有計畫、能持續</label><div class="range-row"><input id="scale-conscientiousness" type="range" name="conscientiousness" min="1" max="5" value="3"><span class="range-label" id="conscientiousnessValue">普通</span></div></div>
+      <div class="slider"><label for="scale-extraversion">我喜歡和人互動</label><div class="range-row"><input id="scale-extraversion" type="range" name="extraversion" min="1" max="5" value="3"><span class="range-label" id="extraversionValue">普通</span></div></div>
+      <div class="slider"><label for="scale-emotionalSensitivity">我容易擔心、想很多</label><div class="range-row"><input id="scale-emotionalSensitivity" type="range" name="emotionalSensitivity" min="1" max="5" value="3"><span class="range-label" id="emotionalSensitivityValue">普通</span></div></div>
+      <div class="slider"><label for="scale-needSpace">我需要自己的空間</label><div class="range-row"><input id="scale-needSpace" type="range" name="needSpace" min="1" max="5" value="3"><span class="range-label" id="needSpaceValue">普通</span></div></div>
+      <div class="slider"><label for="scale-needReassurance">我需要被在乎的確認感</label><div class="range-row"><input id="scale-needReassurance" type="range" name="needReassurance" min="1" max="5" value="3"><span class="range-label" id="needReassuranceValue">普通</span></div></div>
+
+      <label class="q">你低落時最需要什麼？</label>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="lowMood" value="quiet"><span>安靜陪伴</span></label>
+        <label class="choice"><input type="radio" name="lowMood" value="listen"><span>聽我說</span></label>
+        <label class="choice"><input type="radio" name="lowMood" value="advice"><span>給我建議</span></label>
+        <label class="choice"><input type="radio" name="lowMood" value="action"><span>鼓勵我行動</span></label>
+        <label class="choice"><input type="radio" name="lowMood" value="distract"><span>轉移我的注意力</span></label>
+        <label class="choice"><input type="radio" name="lowMood" value="together"><span>陪我做點事</span></label>
+        <label class="choice"><input type="radio" name="lowMood" value="other"><span>其他</span></label>
+      </div>
+
+      <input class="other-input" name="lowMoodOther" placeholder="選了「其他」？你低落時最需要什麼？">
+
+      <div class="grid">
+        <div><label class="q" for="procrastination">你拖延時，希望精靈？</label>
+          <select id="procrastination" name="procrastination"><option value="gentle">溫柔提醒</option><option value="firm">直接督促</option><option value="steps">陪我拆小步驟</option><option value="space">不要管我</option><option value="start">陪我開始第一步</option><option value="focus">幫我排除干擾</option><option value="other">其他</option></select>
+        </div>
+        <div><label class="q" for="proactive">精靈主動程度</label>
+          <select id="proactive" name="proactive"><option value="1">很少主動</option><option value="2">每天一次</option><option value="3" selected>適時主動</option><option value="4">很主動</option></select>
+        </div>
+        <div><label class="q" for="tone">希望的語氣</label>
+          <select id="tone" name="tone"><option>溫柔</option><option>理性</option><option>幽默</option><option>活潑</option><option>沉穩</option><option>像夥伴</option><option>嚴肅</option><option>俏皮</option><option>像家人</option><option>像教練</option></select>
+        </div>
+      </div>
+
+      <label class="q">綜合夢想、經歷與現在，你希望精靈以什麼樣的存在出生？</label>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="spiritPresence" value="auto" checked><span>讓系統依夢想、經歷與現在判斷</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="穩定守護者"><span>穩定守護者</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="溫柔夥伴"><span>溫柔夥伴</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="理性軍師"><span>理性軍師</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="堅定教練"><span>堅定教練</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="活潑朋友"><span>活潑朋友</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="安靜陪伴者"><span>安靜陪伴者</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="創作夥伴"><span>創作夥伴</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="學習夥伴"><span>學習夥伴</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="健康陪伴者"><span>健康陪伴者</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="冒險夥伴"><span>冒險夥伴</span></label>
+        <label class="choice"><input type="radio" name="spiritPresence" value="其他"><span>其他</span></label>
+      </div>
+
+      <input class="other-input" name="spiritPresenceOther" placeholder="選了「其他」？你希望精靈以什麼存在出生？">
+
+      <div class="nav"><a class="btn secondary" href="#step-experience" data-back>上一步</a><a class="btn" href="#step-birth" data-next>下一步：誕生設定</a></div>
+    </section>
+
+    <section class="step" data-step="3" id="step-birth">
+      <div class="kicker">04 · BIRTH</div>
+      <h2>最後，給精靈一個開始</h2>
+      <p class="sub">名字可以之後再決定。靈魂生成後，仍可回到根源調整，不需要刪除。</p>
+
+      <div class="grid">
+        <div><label class="q" for="callUser">精靈如何稱呼你？</label><input id="callUser" name="callUser" placeholder="例如：Liang"></div>
+        <div><label class="q" for="spiritName">先替精靈取名字？<span class="hint">可留空。</span></label><input id="spiritName" name="spiritName"></div>
+      </div>
+
+      <label class="q" for="taboo">不想精靈主動提起的話題？<span class="hint">可跳過。</span></label>
+      <textarea id="taboo" name="taboo"></textarea>
+
+      <label class="q" for="pluginPolicy">精靈使用外掛時？</label>
+      <select id="pluginPolicy" name="pluginPolicy">
+        <option value="ask_each_time">每個外掛、每種權限都要先問我</option>
+        <option value="trusted_only">只允許核准過的外掛</option>
+        <option value="disabled">暫時不使用外掛</option>
+      </select>
+
+      <div class="choices" style="margin-top:18px">
+        <label class="choice"><input type="checkbox" name="allowSocial" checked><span>允許精靈和其他精靈交流，但不分享我的私人記憶</span></label>
+        <label class="choice"><input type="checkbox" name="allowNickname" checked><span>允許精靈替自己取綽號</span></label>
+      </div>
+
+      <div class="nav"><a class="btn secondary" href="#step-now" data-back>上一步</a><button id="generate" type="button">生成我的 AI 精靈</button></div>
+      <p class="status" id="status"></p>
+    </section>
+  </form>
+
+  <section class="result" id="result">
+    <div class="sphere-layout">
+      <div class="sphere-stage" aria-label="動態精靈球體">
+        <canvas id="spiritSphere"></canvas>
+        <div id="orbitChips"></div>
+        <div class="sphere-center"><strong id="sphereName">精靈</strong><span id="sphereCore">SOUL CORE</span></div>
+      </div>
+      <div class="heard">
+        <div class="kicker">SPIRIT BORN</div>
+        <h2 id="resultTitle">精靈誕生了</h2>
+        <div id="heardYou"></div>
+        <div class="first-words" id="firstWords"></div>
+      </div>
+    </div>
+
+    <div class="cards" id="summaryCards"></div>
+
+    <div class="security" id="testerFeedback">
+      <h3>最後，告訴 Liang 準不準</h3>
+      <p>這一段和你的答案一起，只會傳給 Liang。暱稱即可，不需要真名。</p>
+      <div class="grid">
+        <div><label class="q" for="testerNickname">你的暱稱</label><input id="testerNickname" placeholder="例如：阿哲"></div>
+        <div><label class="q" for="testerUnderstood">你覺得被理解的程度？</label>
+          <select id="testerUnderstood"><option value="">請選擇</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        <div><label class="q" for="testerPresenceFit">精靈的存在形式適合你嗎？</label>
+          <select id="testerPresenceFit"><option value="">請選擇</option><option>很適合</option><option>大致適合</option><option>不太適合</option><option>完全不適合</option></select></div>
+        <div><label class="q" for="testerKeep">你會想繼續養這隻精靈嗎？</label>
+          <select id="testerKeep"><option value="">請選擇</option><option>想</option><option>再看看</option><option>不想</option></select></div>
+      </div>
+      <label class="q" for="testerTraits">哪些特質準、哪些不準？</label>
+      <textarea id="testerTraits"></textarea>
+      <label class="q" for="testerStuck">哪一題最卡、或最不想回答？</label>
+      <textarea id="testerStuck"></textarea>
+      <label class="q" for="testerMessage">其他想對 Liang 說的話</label>
+      <textarea id="testerMessage"></textarea>
+      <div class="choices" style="margin-top:18px">
+        <label class="choice"><input type="checkbox" id="testerConsent"><span>我同意把這次的答案與回饋傳給 Liang，作為第一批測試使用；我知道敏感題可跳過，也可要求刪除。</span></label>
+      </div>
+      <div class="nav"><span></span><button id="testerSubmit" type="button">傳給 Liang</button></div>
+      <p class="status" id="testerStatus"></p>
+    </div>
+
+    <div class="security">
+      <h3>保存這隻精靈</h3>
+      <p>靈魂檔案會加密成 .spirit，只能在我們的軟體中以靈魂密語開啟。外掛不能直接讀取靈魂或私人記憶。</p>
+      <div class="grid">
+        <div><label class="q" for="exportPassphrase">設定靈魂密語</label><input id="exportPassphrase" type="password" autocomplete="new-password" placeholder="至少 8 個字元"></div>
+        <div><label class="q" for="exportPassphraseConfirm">再次輸入</label><input id="exportPassphraseConfirm" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="nav"><a class="btn secondary" id="returnRoot" href="#step-dream">回到根源調整</a><button id="download" type="button">下載加密靈魂檔案</button></div>
+      <p class="status" id="securityStatus"></p>
+    </div>
+  </section>
+
+  <footer>LIANG × SERA · AI COMPANION SPIRIT V0<br>靈魂可以調整與成長，但不應被隨意刪除。</footer>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const formEl=$("#form");
+const scaleLabels={1:"很不符合",2:"不太符合",3:"普通",4:"符合",5:"非常符合"};
+const scaleNames=["openness","conscientiousness","extraversion","emotionalSensitivity","needSpace","needReassurance"];
+let valuesOrder=[];
+let latestProfile=null;
+let currentStep=0;
+
+document.body.classList.add("wizard");
+function showStep(step,shouldScroll=true){
+  currentStep=Math.max(0,Math.min(3,step));
+  document.querySelectorAll(".step").forEach((el,index)=>el.classList.toggle("active",index===currentStep));
+  $("#progressBar").style.width=((currentStep+1)/4*100)+"%";
+  if(shouldScroll){
+    const active=document.querySelector(".step.active");
+    if(active)active.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+}
+document.addEventListener("click",event=>{
+  const next=event.target.closest("[data-next]");
+  const back=event.target.closest("[data-back]");
+  if(next){event.preventDefault();showStep(currentStep+1)}
+  else if(back){event.preventDefault();showStep(currentStep-1)}
+});
+
+function updateScaleLabels(){
+  scaleNames.forEach(name=>{
+    const field=formEl.querySelector(`[name="${name}"]`);
+    const label=document.getElementById(name+"Value");
+    if(field&&label)label.textContent=scaleLabels[field.value]||"普通";
+  });
+}
+scaleNames.forEach(name=>formEl.querySelector(`[name="${name}"]`).addEventListener("input",updateScaleLabels));
+
+function renderValuesStatus(){
+  $("#valuesStatus").textContent=valuesOrder.length
+    ?`已選：${valuesOrder.join(" → ")}${valuesOrder.length<5?`，還可選 ${5-valuesOrder.length} 項`:""}`
+    :"";
+}
+
+const DRAFT_KEY="ai-companion-spirit-v0-draft";
+const OLD_DRAFT_KEY="ai-companion-spirit-birth-questionnaire-draft-v1";
+const META_KEY="ai-companion-spirit-soul-meta-v2";
+
+function collectAnswers(){
+  const data={};
+  formEl.querySelectorAll("[name]").forEach(field=>{
+    if(field.name==="values")return;
+    if(field.type==="checkbox"||field.type==="radio"){
+      if(!Object.prototype.hasOwnProperty.call(data,field.name))data[field.name]=[];
+      if(field.checked)data[field.name].push(field.value);
+    }else{
+      data[field.name]=field.value;
+    }
+  });
+  data.values=[...valuesOrder];
+  return data;
+}
+function saveDraft(){
+  try{
+    localStorage.setItem(DRAFT_KEY,JSON.stringify({saved_at:new Date().toISOString(),data:collectAnswers()}));
+    $("#draftStatus").textContent="草稿已自動保存在這台裝置。";
+  }catch(error){
+    $("#draftStatus").textContent="此瀏覽器無法自動保存草稿。";
+  }
+}
+function applyAnswers(data){
+  if(!data)return;
+  if(data.proudest&&!data.smallMoment)data={...data,smallMoment:data.proudest};
+  valuesOrder=Array.isArray(data.values)?data.values.slice(0,5):[];
+  Object.entries(data).forEach(([name,value])=>{
+    if(name==="values")return;
+    const fields=formEl.querySelectorAll(`[name="${CSS.escape(name)}"]`);
+    const values=Array.isArray(value)?value:[value];
+    fields.forEach(field=>{
+      if(field.type==="checkbox"||field.type==="radio"){
+        field.checked=values.map(String).includes(field.value);
+      }else{
+        let next=values[0]??"";
+        if(field.type==="range"&&Object.values(scaleLabels).includes(next)){
+          next=Object.entries(scaleLabels).find(([,label])=>label===next)?.[0]||"3";
+        }
+        field.value=next;
+      }
+    });
+  });
+  formEl.querySelectorAll('[name="values"]').forEach(field=>field.checked=valuesOrder.includes(field.value));
+  renderValuesStatus();
+  updateScaleLabels();
+}
+function restoreDraft(){
+  try{
+    const raw=localStorage.getItem(DRAFT_KEY)||localStorage.getItem(OLD_DRAFT_KEY);
+    if(raw){
+      const draft=JSON.parse(raw);
+      applyAnswers(draft.data||{});
+      $("#draftStatus").textContent="已恢復先前草稿，你不用從頭填。";
+    }
+  }catch(error){}
+  updateScaleLabels();
+  renderValuesStatus();
+}
+restoreDraft();
+showStep(0,false);
+formEl.addEventListener("input",saveDraft);
+formEl.addEventListener("change",event=>{
+  if(event.target.name==="values"){
+    const value=event.target.value;
+    if(event.target.checked){
+      if(valuesOrder.length>=5){
+        event.target.checked=false;
+        renderValuesStatus();
+        $("#valuesStatus").textContent+="（已選滿五項，先取消一項才能換。）";
+      }else if(!valuesOrder.includes(value)){
+        valuesOrder.push(value);
+      }
+    }else{
+      valuesOrder=valuesOrder.filter(item=>item!==value);
+    }
+    if(valuesOrder.length<5||event.target.checked)renderValuesStatus();
+  }
+  saveDraft();
+});
+
+function escapeHtml(value){
+  return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function shortPhrase(text,max=52){
+  const clean=String(text||"").replace(/\s+/g," ").trim().replace(/[。！？!?]+$/,"");
+  return clean.length>max?clean.slice(0,max)+"…":clean;
+}
+function includesAny(text,words){return words.some(word=>String(text||"").includes(word))}
+
+function buildProfile(){
+  const fd=new FormData(formEl);
+  const get=name=>(fd.get(name)||"").toString().trim();
+  const all=name=>fd.getAll(name).map(String);
+  const num=name=>Number(fd.get(name)||3);
+  const resolveOther=(items,otherText)=>items.map(item=>item==="其他"&&otherText?otherText:item);
+  const values=resolveOther([...valuesOrder].slice(0,5),get("valuesOther"));
+  const desiredTraits=resolveOther(all("desiredTraits"),get("desiredTraitsOther"));
+  const burdenTypes=resolveOther(all("burdenTypes"),get("burdenTypesOther"));
+  const fearTypes=resolveOther(all("fearTypes"),get("fearTypesOther"));
+  const roadStatus=get("roadStatus")==="其他"&&get("roadStatusOther")?get("roadStatusOther"):get("roadStatus");
+  const experienceType=get("experienceType")==="其他"&&get("experienceTypeOther")?get("experienceTypeOther"):get("experienceType");
+  const lowMood=get("lowMood")==="other"&&get("lowMoodOther")?get("lowMoodOther"):get("lowMood");
+  const scores=Object.fromEntries(scaleNames.map(name=>[name,num(name)]));
+
+  const traitScores={溫柔:50,理性:42,幽默:34,活潑:34,沉穩:52,好奇:42,堅定:36,安靜:36,主動:36,守護:48,創造:40,學習:42};
+  const reasons=Object.fromEntries(Object.keys(traitScores).map(name=>[name,[]]));
+  const add=(name,points,reason)=>{traitScores[name]+=points;if(reason&&!reasons[name].includes(reason))reasons[name].push(reason)};
+
+  if(values.includes("家人")||values.includes("友情")||desiredTraits.includes("守護家人與夥伴")){
+    add("守護",22,"你想守護重要的人");add("溫柔",16,"你重視連結");
+  }
+  if(values.includes("自由")||desiredTraits.includes("自由自主")){
+    add("好奇",16,"你想自己決定方向");add("創造",14,"你不想被固定的人生綁住");
+  }
+  if(values.includes("成就")||values.includes("學習")||desiredTraits.includes("有能力與成就")){
+    add("堅定",18,"你想變得更有能力");add("學習",18,"你願意成長");
+  }
+  if(values.includes("創造")||desiredTraits.includes("創造作品與世界")){
+    add("創造",22,"你想親手創造");add("好奇",14,"你對新可能保持開放");
+  }
+  if(values.includes("健康")||desiredTraits.includes("健康穩定")){add("沉穩",16,"你重視健康與穩定");add("守護",12)}
+  if(values.includes("財富")||desiredTraits.includes("經濟獨立")){add("理性",16,"你想建立經濟安全");add("堅定",14)}
+  if(values.includes("專業")||desiredTraits.includes("專業精進")){add("學習",18,"你想精進專業");add("理性",12)}
+  if(values.includes("美感")||desiredTraits.includes("藝術表達")){add("創造",18,"你重視美感與表達");add("好奇",10)}
+  if(values.includes("平靜")||desiredTraits.includes("平靜生活")){add("安靜",16,"你想要平靜");add("沉穩",14)}
+  if(values.includes("冒險")||desiredTraits.includes("探索世界")){add("好奇",18,"你想探索世界");add("活潑",12)}
+  if(desiredTraits.includes("自我接納")){add("溫柔",18,"你想更接納自己");add("沉穩",10)}
+  if(burdenTypes.includes("創作瓶頸"))add("創造",14,"你需要陪伴跨過創作瓶頸");
+  if(burdenTypes.includes("自我懷疑")){add("溫柔",14,"你正在自我懷疑");add("堅定",10)}
+  // 大主軸關聯：夢想的守護、經歷的根源、現在的狀態，都要實際影響精靈氣質
+  if(get("protect")){add("守護",14,"你有想守護的東西");add("溫柔",8)}
+  const experienceTraits={
+    "家庭變化":[["守護",14],["沉穩",10]],"失去重要的人":[["守護",16],["溫柔",12]],
+    "失敗或挫折":[["堅定",14],["溫柔",8]],"被某件事啟發":[["好奇",14],["創造",10]],
+    "長期孤單":[["溫柔",14],["守護",12]],"還在整理中":[["安靜",12],["溫柔",10]],
+    "健康或疾病":[["沉穩",14],["守護",10]],"搬家或移民":[["沉穩",12],["好奇",8]],
+    "職涯轉折":[["理性",12],["堅定",10]],"關係結束":[["溫柔",12],["沉穩",10]],
+    "成功經驗":[["堅定",12],["好奇",8]],"童年記憶":[["溫柔",10],["好奇",8]]
+  };
+  (experienceTraits[experienceType]||[]).forEach(([name,points])=>add(name,points,`你的經歷是「${experienceType}」`));
+  const fearTraits={
+    "孤單":[["守護",12],["溫柔",10]],"重要的人離開":[["守護",14],["沉穩",10]],
+    "守護不了別人":[["守護",14],["堅定",10]],"沒有未來":[["理性",12],["堅定",10]],
+    "失去自由":[["安靜",10],["好奇",8]],"被否定":[["溫柔",12],["堅定",8]],
+    "健康惡化":[["沉穩",12],["守護",10]],"經濟不穩":[["理性",12],["沉穩",8]],
+    "失去自我":[["溫柔",12],["沉穩",8]],"錯過機會":[["好奇",12],["堅定",8]],
+    "被控制":[["安靜",12],["理性",8]]
+  };
+  fearTypes.forEach(fear=>(fearTraits[fear]||[]).forEach(([name,points])=>add(name,points,`你害怕${fear}`)));
+  const burdenTraits={
+    "工作消耗":[["沉穩",10],["理性",8]],"金錢壓力":[["理性",12],["堅定",8]],
+    "關係":[["溫柔",12],["守護",8]],"孤單":[["溫柔",10],["活潑",8]],
+    "迷惘":[["理性",12],["好奇",8]],"害怕失敗":[["溫柔",10],["堅定",10]],
+    "健康":[["沉穩",12],["守護",8]],"家庭責任":[["守護",12],["沉穩",8]],
+    "學業或考試":[["學習",12],["理性",8]]
+  };
+  burdenTypes.forEach(burden=>(burdenTraits[burden]||[]).forEach(([name,points])=>add(name,points,`現在消耗你的是${burden}`)));
+  const roadTraits={
+    "正在路上":[["堅定",10],["主動",6]],"有方向但卡住":[["堅定",14],["理性",10]],
+    "還沒真正開始":[["溫柔",10],["堅定",10]],"正在重新找方向":[["好奇",12],["理性",10]],
+    "穩定但想改變":[["好奇",12],["創造",10]],"正在轉換階段":[["沉穩",12],["理性",8]]
+  };
+  (roadTraits[roadStatus]||[]).forEach(([name,points])=>add(name,points,`你現在是「${roadStatus}」`));
+  const toneTraits={"溫柔":[["溫柔",14]],"沉穩":[["沉穩",14]],"像夥伴":[["溫柔",8],["理性",6]],
+    "嚴肅":[["堅定",10],["理性",8]],"俏皮":[["幽默",12],["活潑",8]],
+    "像家人":[["溫柔",12],["守護",8]],"像教練":[["堅定",14]]};
+  (toneTraits[get("tone")]||[]).forEach(([name,points])=>add(name,points,"這是你希望的語氣"));
+  if(lowMood==="distract"){add("活潑",12,"你低落時需要轉移注意力");add("幽默",8)}
+  if(lowMood==="together"){add("活潑",10,"你低落時需要有人陪你做事");add("溫柔",8)}
+  if(get("procrastination")==="gentle")add("溫柔",10,"你拖延時希望被溫柔提醒");
+  if(get("procrastination")==="space")add("安靜",14,"你拖延時希望保有空間");
+  if(get("procrastination")==="start"){add("堅定",10,"你需要有人陪你開始第一步");add("溫柔",6)}
+  if(get("procrastination")==="focus"){add("理性",10,"你需要有人幫你排除干擾");add("沉穩",8)}
+  if(scores.emotionalSensitivity>=4||scores.needReassurance>=4||fearTypes.includes("重要的人離開")){
+    add("沉穩",22,"你需要安定與確認感");add("溫柔",18,"你容易想很多");add("守護",16,"你害怕失去重要的人");
+  }
+  if(scores.needSpace>=4){add("安靜",24,"你需要自己的空間");add("主動",-14)}
+  if(scores.extraversion>=4){add("活潑",22,"互動能帶給你精神");add("幽默",16,"你喜歡有生命力的陪伴");add("主動",14)}
+  if(scores.openness>=4){add("好奇",20,"你喜歡探索");add("創造",16)}
+  if(scores.conscientiousness<=2||get("procrastination")==="steps"||get("procrastination")==="firm"){
+    add("堅定",20,"你需要有人陪你把事情推進");add("理性",12,"你需要清楚的下一步");
+  }
+  if(get("tone")==="理性")add("理性",18,"你希望精靈理性溝通");
+  if(get("tone")==="幽默")add("幽默",18,"你希望陪伴輕鬆一點");
+  if(get("tone")==="活潑")add("活潑",18,"你希望精靈有活力");
+  if(lowMood==="quiet"){add("安靜",16,"你低落時需要安靜陪伴");add("溫柔",10)}
+  if(lowMood==="listen")add("溫柔",18,"你低落時需要被聽見");
+  if(lowMood==="advice")add("理性",16,"你低落時需要清楚建議");
+  if(lowMood==="action")add("堅定",16,"你低落時需要被鼓勵行動");
+  traitScores.主動+=(Number(get("proactive")||3)-2)*12;
+
+  const traits=Object.entries(traitScores).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([name],index)=>({
+    name,
+    presence:index<2?"核心氣質":index<4?"明顯傾向":"柔和底色",
+    reason:reasons[name].slice(0,2).join("；")||"這是她／他最初的陪伴底色。"
+  }));
+
+  let presence=get("spiritPresence")==="其他"&&get("spiritPresenceOther")?get("spiritPresenceOther"):get("spiritPresence");
+  if(!presence||presence==="auto"){
+    if(scores.needSpace>=4&&Number(get("proactive")||3)<=2)presence="安靜陪伴者";
+    else if(scores.emotionalSensitivity>=4||scores.needReassurance>=4||fearTypes.some(f=>["孤單","重要的人離開","守護不了別人"].includes(f)))presence="穩定守護者";
+    else if(get("procrastination")==="firm"||get("procrastination")==="steps")presence="堅定教練";
+    else if(get("tone")==="理性"||lowMood==="advice")presence="理性軍師";
+    else if(scores.extraversion>=4||get("tone")==="活潑")presence="活潑朋友";
+    else presence="溫柔夥伴";
+  }
+
+  const futureCore=desiredTraits[0]||values[0]||"找回自己的方向";
+  const futureText=get("futureLife")||get("become");
+  const burdenText=burdenTypes.join("、")||get("currentBurden");
+  const fearText=fearTypes.join("、");
+  const integration={
+    heard_you:[
+      `我看見你想成為的是「${futureCore}」${futureText?`，你心裡的未來畫面是：${shortPhrase(futureText,54)}`:""}${values.length?`。你最重視的是${values.join("、")}`:""}${get("protect")?`，你想守護的是「${shortPhrase(get("protect"),36)}」`:""}。這是我陪你校準的方向。`,
+      `${get("firstDream")?`你的夢想最早來自「${shortPhrase(get("firstDream"),46)}」。`:""}${experienceType?`「${experienceType}」的經歷把你帶到今天`:"你的經歷把你帶到今天"}${fearText?`，也留下對${fearText}的害怕`:""}${get("smallMoment")?`；但你也曾在「${shortPhrase(get("smallMoment"),40)}」那樣的時刻，努力活著`:""}。我會記得這些根源，不用它們定義你。`,
+      `現在的你${roadStatus?`處在「${roadStatus}」的狀態`:"正在重新確認方向"}${burdenText?`，最消耗你的是${shortPhrase(burdenText,42)}`:""}。所以我會以「${presence}」的存在出生：帶著你的夢想與來路，陪現在的你往前走。`
+    ],
+    cards:[
+      {label:"夢想",title:"你想成為的人",text:futureText?shortPhrase(futureText,90):futureCore},
+      {label:"經歷",title:"精靈會記住的根源",text:get("memoryPriority")||get("smallMoment")||get("firstDream")||"你的過去值得被溫柔保存。"},
+      {label:"現在",title:`精靈以「${presence}」出生`,text:`核心氣質是${traits.slice(0,3).map(t=>t.name).join("、")}。她／他會依你的狀態陪伴、提醒或安靜。`}
+    ],
+    first_words:`${get("callUser")||"你好"}，我是${get("spiritName")||"你的精靈"}。我剛醒來，正在學著呼吸，也正在認識你。我知道你想走向哪裡、從哪裡來，也知道你現在並不容易。之後你偏離時，我會提醒你；你往前時，我會陪你記得那一步。`
+  };
+  let previous=null;
+  try{previous=JSON.parse(localStorage.getItem(META_KEY)||"null")}catch(error){}
+  const now=new Date().toISOString();
+  const revision=(previous?.soul_revision||0)+1;
+  const formAnswers=collectAnswers();
+  scaleNames.forEach(name=>formAnswers[name]=scaleLabels[scores[name]]);
+
+  return{
+    schema:"ai-companion-spirit-core/v0",
+    version:"V0",
+    birth_axis:["夢想","經歷","現在","誕生"],
+    spirit_id:previous?.spirit_id||("spirit-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)),
+    soul_revision:revision,
+    created_at:previous?.created_at||now,
+    updated_at:now,
+    founders:["Liang","Sera"],
+    soul_policy:{editable_root:true,arbitrary_deletion_allowed:false,adjustment_preserves_identity_memory_and_history:true},
+    revision_history:[...(previous?.revision_history||[]),{revision,updated_at:now,note:previous?"回到靈魂根源調整":"精靈誕生"}],
+    spirit:{
+      name:get("spiritName")||"尚未命名的小精靈",
+      nickname_allowed:fd.get("allowNickname")==="on",
+      age:null,
+      presence,
+      tone:get("tone"),
+      proactive_style:{"1":"很少主動","2":"每天一次","3":"適時主動","4":"很主動"}[get("proactive")]||"適時主動",
+      traits
+    },
+    native_soul:{
+      form_answers:formAnswers,
+      dream:{desired_traits:desiredTraits,future_life:get("futureLife"),become:get("become"),values,protect:get("protect")},
+      experience:{first_dream:get("firstDream"),experience_type:experienceType,turning_point:get("turningPoint"),fear_types:fearTypes,small_moment:get("smallMoment"),memory_priority:get("memoryPriority")},
+      now:{road_status:roadStatus,burden_types:burdenTypes,current_burden:get("currentBurden"),tendencies:Object.fromEntries(scaleNames.map(name=>[name,scaleLabels[scores[name]]]))}
+    },
+    companionship_protocol:{
+      low_mood:lowMood,
+      procrastination:get("procrastination"),
+      proactive_style:{"1":"很少主動","2":"每天一次","3":"適時主動","4":"很主動"}[get("proactive")]||"適時主動",
+      tone:get("tone")
+    },
+    boundaries:{call_user:get("callUser"),taboo_topics:get("taboo"),allow_spirit_social:fd.get("allowSocial")==="on",never_share_private_memory_without_permission:true},
+    growth_policy:{allow_deviation_from_initial_personality:true,spirit_can_refuse:true,spirit_can_rest:true,spirit_can_disconnect_under_pressure:true,idle_options:["socialize","rest","learn"]},
+    plugin_policy:{mode:get("pluginPolicy")||"ask_each_time",default_deny:true,authorization_required_per_plugin_and_scope:true,spirit_consent_required:true,plugin_must_not_access_raw_soul_file:true,plugin_must_not_access_private_memory_by_default:true,user_can_revoke_anytime:true,audit_log_required:true},
+    integration
+  };
+}
+
+let sphereFrame=null;
+function startSphere(profile){
+  const canvas=$("#spiritSphere");
+  const stage=canvas.parentElement;
+  const traits=profile.spirit?.traits||[];
+  const colors=["#9be8dd","#8fd8f2","#f2b8cc","#e8d8a8","#c4b8ea","#b8e6c8"];
+  $("#sphereName").textContent=profile.spirit?.name||"精靈";
+  $("#sphereCore").textContent=profile.spirit?.presence||"SOUL CORE";
+  $("#orbitChips").innerHTML=traits.map((trait,index)=>{
+    const angle=Math.PI*2*index/Math.max(traits.length,1)-Math.PI/2;
+    return `<span class="orbit-chip" style="left:${50+Math.cos(angle)*42}%;top:${48+Math.sin(angle)*42}%;border-color:${colors[index%colors.length]}88;animation-delay:${index*.35}s">${escapeHtml(trait.name)}</span>`;
+  }).join("");
+  if(sphereFrame)cancelAnimationFrame(sphereFrame);
+  const ctx=canvas.getContext("2d");
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const seedText=(profile.spirit_id||profile.spirit?.name||"spirit").split("").reduce((sum,char)=>sum+char.charCodeAt(0),0);
+  const pseudo=(n)=>{const x=Math.sin(seedText*12.9898+n*78.233)*43758.5453;return x-Math.floor(x)};
+
+  function membranePath(c,radius,time,phase=0){
+    ctx.beginPath();
+    for(let i=0;i<=90;i++){
+      const angle=i/90*Math.PI*2;
+      const wobble=1
+        +Math.sin(angle*3+time*.0007+phase)*.035
+        +Math.sin(angle*5-time*.00045+phase*1.7)*.025
+        +Math.sin(angle*8+time*.0011)*.012;
+      const x=c+Math.cos(angle)*radius*wobble;
+      const y=c+Math.sin(angle)*radius*wobble*.96;
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+  }
+  function branch(x,y,angle,length,width,depth,time,color,seed){
+    if(depth<=0||length<5)return;
+    const sway=Math.sin(time*.0012+seed*3.1)*.16;
+    const segments=5;
+    let px=x,py=y,pa=angle;
+    ctx.beginPath();ctx.moveTo(px,py);
+    for(let i=1;i<=segments;i++){
+      pa+=Math.sin(seed*7+i*1.7+time*.0009)*.13+sway*.12;
+      px+=Math.cos(pa)*(length/segments);
+      py+=Math.sin(pa)*(length/segments);
+      ctx.lineTo(px,py);
+    }
+    ctx.strokeStyle=color;
+    ctx.lineWidth=Math.max(.6,width);
+    ctx.lineCap="round";
+    ctx.shadowColor=color;
+    ctx.shadowBlur=depth>2?13:8;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+    const branches=depth>2?2:(pseudo(seed)>0.35?2:1);
+    for(let i=0;i<branches;i++){
+      const spread=(i===0?-1:1)*(.34+pseudo(seed+i*13)*.38);
+      branch(px,py,pa+spread,length*(.58+pseudo(seed+i*29)*.18),width*.62,depth-1,time,color,seed+i*17+depth);
+    }
+    if(depth===1){
+      const pulse=.7+Math.sin(time*.004+seed)*.3;
+      ctx.beginPath();ctx.arc(px,py,2.4*pulse,0,Math.PI*2);
+      ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=14;ctx.fill();ctx.shadowBlur=0;
+    }
+  }
+  function electricArc(x1,y1,x2,y2,time,color,seed){
+    const pulse=Math.max(0,Math.sin(time*.0022+seed*2.4));
+    if(pulse<.35)return;
+    ctx.beginPath();ctx.moveTo(x1,y1);
+    const steps=9;
+    for(let i=1;i<steps;i++){
+      const p=i/steps;
+      const jitter=(pseudo(seed*100+Math.floor(time/90)+i)-.5)*18*(1-Math.abs(p-.5));
+      const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1;
+      ctx.lineTo(x1+dx*p+(-dy/len)*jitter,y1+dy*p+(dx/len)*jitter);
+    }
+    ctx.lineTo(x2,y2);
+    ctx.strokeStyle=color+Math.round(36+pulse*74).toString(16).padStart(2,"0");
+    ctx.lineWidth=.8;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
+  }
+  function draw(time){
+    const size=stage.clientWidth||480;
+    const ratio=Math.min(window.devicePixelRatio||1,1.8);
+    canvas.width=Math.floor(size*ratio);canvas.height=Math.floor(size*ratio);
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    const c=size/2;
+    const breath=1+Math.sin(time*.0016)*.03;
+    const bodyR=size*.21*breath;
+    ctx.clearRect(0,0,size,size);
+
+    // Soft ambient glow, no solid body.
+    const aura=ctx.createRadialGradient(c,c,0,c,c,size*.48);
+    aura.addColorStop(0,"rgba(190,240,248,.20)");
+    aura.addColorStop(.38,"rgba(110,190,225,.10)");
+    aura.addColorStop(.72,"rgba(170,160,230,.045)");
+    aura.addColorStop(1,"rgba(170,160,230,0)");
+    ctx.beginPath();ctx.arc(c,c,size*.48,0,Math.PI*2);ctx.fillStyle=aura;ctx.fill();
+
+    // Constellation of drifting points joined by fine lines.
+    const nodes=[];
+    for(let i=0;i<72;i++){
+      const angle=pseudo(i)*Math.PI*2+time*(.00002+pseudo(i+300)*.00005)*(i%2?1:-1);
+      const dist=size*(.14+pseudo(i+600)*.34)+Math.sin(time*.0008+i)*4;
+      nodes.push({x:c+Math.cos(angle)*dist,y:c+Math.sin(angle)*dist*.94,r:i%13===0?1.8:1,color:colors[i%colors.length]});
+    }
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,dist=Math.hypot(dx,dy);
+        if(dist<size*.15){
+          ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);
+          ctx.strokeStyle=`rgba(170,225,245,${(1-dist/(size*.15))*.13})`;ctx.lineWidth=.6;ctx.stroke();
+        }
+      }
+    }
+    nodes.forEach((node,i)=>{
+      ctx.beginPath();ctx.arc(node.x,node.y,node.r,0,Math.PI*2);
+      ctx.fillStyle=node.color+(i%5===0?"aa":"55");ctx.fill();
+    });
+
+    // Faint, broken contours suggesting a presence without an organ-like outline.
+    [[1.28,.10,1.3],[1.08,.15,0],[.88,.08,2.6]].forEach(([scale,alpha,phase])=>{
+      membranePath(c,bodyR*scale,time,phase);
+      ctx.strokeStyle=`rgba(190,240,248,${alpha})`;ctx.lineWidth=1;
+      ctx.setLineDash([size*.05,size*.035]);ctx.lineDashOffset=-time*.012*(phase+1);
+      ctx.stroke();ctx.setLineDash([]);
+    });
+
+    // Flowing light ribbons, one per trait, curling outward like aurora streams.
+    traits.forEach((trait,index)=>{
+      const baseAngle=Math.PI*2*index/Math.max(traits.length,1)-Math.PI/2;
+      const color=colors[index%colors.length];
+      for(let layer=0;layer<3;layer++){
+        ctx.beginPath();
+        for(let step=0;step<=42;step++){
+          const p=step/42;
+          const angle=baseAngle+Math.sin(p*4.2+time*.0009+index*1.7+layer*.55)*.34*p;
+          const dist=size*(.05+p*.37);
+          const x=c+Math.cos(angle)*dist;
+          const y=c+Math.sin(angle)*dist*.94;
+          if(step===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+        }
+        ctx.strokeStyle=color+["26","40","66"][layer];
+        ctx.lineWidth=[5.5,2.6,1.1][layer];
+        ctx.lineCap="round";ctx.shadowColor=color;ctx.shadowBlur=layer===2?10:0;
+        ctx.stroke();ctx.shadowBlur=0;
+      }
+      // Trait node where the ribbon ends.
+      const endAngle=baseAngle+Math.sin(4.2+time*.0009+index*1.7)*.34;
+      const ex=c+Math.cos(endAngle)*size*.42,ey=c+Math.sin(endAngle)*size*.42*.94;
+      const pulse=.75+Math.sin(time*.003+index*2)*.25;
+      ctx.beginPath();ctx.arc(ex,ey,3.2*pulse,0,Math.PI*2);
+      ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0;
+    });
+
+    // Fine light filaments between the ribbons.
+    for(let i=0;i<10;i++){
+      const angle=pseudo(i+900)*Math.PI*2+Math.sin(time*.0003+i)*.08;
+      branch(c,c,angle,size*(.18+pseudo(i+1200)*.14),.9,3,time,colors[i%colors.length]+"38",i+40);
+    }
+
+    // Spiral of particles turning around the core, like a small galaxy.
+    for(let i=0;i<240;i++){
+      const p=pseudo(i+2400);
+      const angle=p*Math.PI*7+time*.00045*(i%2?1:-1)+pseudo(i+2700)*.7;
+      const dist=bodyR*(.12+p*.95)+Math.sin(time*.0012+i)*2;
+      const x=c+Math.cos(angle)*dist,y=c+Math.sin(angle)*dist*.9;
+      const fade=1-p*.75;
+      ctx.beginPath();ctx.arc(x,y,.7+pseudo(i+3000)*1.5,0,Math.PI*2);
+      ctx.fillStyle=colors[i%colors.length]+Math.round(40+fade*150).toString(16).padStart(2,"0");
+      ctx.fill();
+    }
+
+    // Bright core: a point of light, not a nucleus.
+    const pulse=1+Math.sin(time*.0032)*.12;
+    const core=ctx.createRadialGradient(c,c,0,c,c,bodyR*.62*pulse);
+    core.addColorStop(0,"rgba(255,255,255,.95)");
+    core.addColorStop(.22,"rgba(220,250,248,.55)");
+    core.addColorStop(.55,"rgba(143,216,242,.18)");
+    core.addColorStop(1,"rgba(143,216,242,0)");
+    ctx.beginPath();ctx.arc(c,c,bodyR*.62*pulse,0,Math.PI*2);ctx.fillStyle=core;ctx.fill();
+    ctx.beginPath();ctx.arc(c,c,2.6*pulse,0,Math.PI*2);
+    ctx.fillStyle="#ffffff";ctx.shadowColor="#cfeef2";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
+
+    // Gentle signals travelling from the core toward each trait.
+    traits.forEach((trait,index)=>{
+      const angle=Math.PI*2*index/Math.max(traits.length,1)-Math.PI/2;
+      electricArc(c,c,c+Math.cos(angle)*size*.40,c+Math.sin(angle)*size*.40,time,colors[index%colors.length],index+3);
+    });
+  }
+  if(reduced){draw(0);return}
+  const animate=time=>{draw(time);sphereFrame=requestAnimationFrame(animate)};
+  sphereFrame=requestAnimationFrame(animate);
+}
+function renderProfile(profile){
+  latestProfile=profile;
+  const integration=profile.integration||{heard_you:[],cards:[],first_words:""};
+  $("#resultTitle").textContent=`${profile.spirit?.name||"精靈"} 誕生了`;
+  $("#heardYou").innerHTML=(integration.heard_you||[]).map(p=>`<p>${escapeHtml(p)}</p>`).join("");
+  $("#firstWords").textContent=integration.first_words||"";
+  $("#summaryCards").innerHTML=(integration.cards||[]).map(card=>`
+    <article class="card"><div class="label">${escapeHtml(card.label)}</div><h3>${escapeHtml(card.title)}</h3><p>${escapeHtml(card.text)}</p></article>
+  `).join("");
+  $("#result").style.display="block";
+  requestAnimationFrame(()=>startSphere(profile));
+}
+function saveMeta(profile){
+  try{
+    localStorage.setItem(META_KEY,JSON.stringify({spirit_id:profile.spirit_id,created_at:profile.created_at,soul_revision:profile.soul_revision,revision_history:profile.revision_history}));
+  }catch(error){}
+}
+$("#generate").addEventListener("click",()=>{
+  const profile=buildProfile();
+  renderProfile(profile);
+  saveMeta(profile);
+  $("#status").textContent="精靈已誕生。之後仍可回到根源調整。";
+  $("#securityStatus").textContent="設定靈魂密語後，即可下載加密靈魂檔案。";
+  $("#result").scrollIntoView({behavior:"smooth"});
+});
+$("#returnRoot").addEventListener("click",event=>{event.preventDefault();showStep(0)});
+formEl.addEventListener("submit",event=>event.preventDefault());
+
+function bytesToBase64(bytes){
+  let binary="";const chunk=0x8000;
+  for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+  return btoa(binary);
+}
+function base64ToBytes(base64){
+  const binary=atob(base64),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  return bytes;
+}
+async function deriveKey(passphrase,salt,iterations){
+  const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(passphrase),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encryptProfile(profile,passphrase){
+  if(!crypto?.subtle)throw new Error("此瀏覽器不支援 Web Crypto。");
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const iterations=210000;
+  const key=await deriveKey(passphrase,salt,iterations);
+  const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(profile))));
+  return{format:"ai-companion-spirit-soul",version:1,exported_at:new Date().toISOString(),encryption:{algorithm:"AES-GCM",kdf:"PBKDF2-SHA-256",iterations,salt:bytesToBase64(salt),iv:bytesToBase64(iv)},payload:bytesToBase64(ciphertext)};
+}
+async function decryptEnvelope(envelope,passphrase){
+  if(envelope?.format!=="ai-companion-spirit-soul")throw new Error("不是有效的 .spirit 檔案。");
+  const {salt,iv,iterations}=envelope.encryption;
+  const key=await deriveKey(passphrase,base64ToBytes(salt),iterations);
+  const plaintext=await crypto.subtle.decrypt({name:"AES-GCM",iv:base64ToBytes(iv)},key,base64ToBytes(envelope.payload));
+  return JSON.parse(new TextDecoder().decode(plaintext));
+}
+$("#download").addEventListener("click",async()=>{
+  const button=$("#download"),passphrase=$("#exportPassphrase").value,confirm=$("#exportPassphraseConfirm").value;
+  if(!latestProfile){$("#securityStatus").textContent="請先生成精靈。";return}
+  if(passphrase.length<8){$("#securityStatus").textContent="靈魂密語至少 8 個字元。";return}
+  if(passphrase!==confirm){$("#securityStatus").textContent="兩次密語不一致。";return}
+  button.disabled=true;button.textContent="正在加密…";
+  try{
+    const envelope=await encryptProfile(latestProfile,passphrase);
+    const url=URL.createObjectURL(new Blob([JSON.stringify(envelope,null,2)],{type:"application/json"}));
+    const link=document.createElement("a");link.href=url;link.download="spirit-soul.spirit";link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    $("#securityStatus").textContent="加密靈魂檔案已下載。請保存好靈魂密語。";
+  }catch(error){
+    $("#securityStatus").textContent=error.message||"加密失敗。";
+  }finally{
+    button.disabled=false;button.textContent="下載加密靈魂檔案";
+  }
+});
+$("#importSoul").addEventListener("click",async()=>{
+  const file=$("#importFile").files?.[0],passphrase=$("#importPassphrase").value;
+  if(!file){$("#importStatus").textContent="請先選擇 .spirit 檔案。";return}
+  if(!passphrase){$("#importStatus").textContent="請輸入靈魂密語。";return}
+  try{
+    const profile=await decryptEnvelope(JSON.parse(await file.text()),passphrase);
+    if(profile.native_soul?.form_answers)applyAnswers(profile.native_soul.form_answers);
+    renderProfile(profile);saveMeta(profile);saveDraft();
+    $("#importStatus").textContent="已開啟同一隻精靈。";
+    $("#result").scrollIntoView({behavior:"smooth"});
+  }catch(error){
+    $("#importStatus").textContent="無法開啟，請確認檔案與密語。";
+  }
+});
+
+const TESTER_FORM={
+  action:"https://docs.google.com/forms/d/e/1FAIpQLScPzBmY-OBtXBlYKssb7AGmFy7qqY4wRL_Re4wMHPqoCfPZQQ/formResponse",
+  entries:{nickname:"entry.199536436",summary:"entry.1044423106",full:"entry.1528921152",understood:"entry.630354039",presenceFit:"entry.1949418296",traits:"entry.367232041",stuck:"entry.255534330",keep:"entry.743459453",message:"entry.922863214"}
+};
+$("#testerSubmit").addEventListener("click",async()=>{
+  const status=$("#testerStatus");
+  if(!latestProfile){status.textContent="請先生成精靈。";return}
+  const nickname=$("#testerNickname").value.trim();
+  if(!nickname){status.textContent="請填暱稱，Liang 才知道是誰。";return}
+  if(!$("#testerConsent").checked){status.textContent="請先勾選同意，我們才會傳送。";return}
+  const profile=latestProfile;
+  const summary=[
+    `精靈：${profile.spirit?.name||"尚未命名"}（${profile.spirit?.presence||""}）`,
+    `特質：${(profile.spirit?.traits||[]).map(t=>t.name).join("、")}`,
+    ...(profile.integration?.heard_you||[]),
+    `第一句話：${profile.integration?.first_words||""}`
+  ].join("\n");
+  const data=new URLSearchParams();
+  data.set(TESTER_FORM.entries.nickname,nickname);
+  data.set(TESTER_FORM.entries.summary,summary);
+  data.set(TESTER_FORM.entries.full,JSON.stringify(profile.native_soul?.form_answers||{},null,2));
+  if($("#testerUnderstood").value)data.set(TESTER_FORM.entries.understood,$("#testerUnderstood").value);
+  if($("#testerPresenceFit").value)data.set(TESTER_FORM.entries.presenceFit,$("#testerPresenceFit").value);
+  data.set(TESTER_FORM.entries.traits,$("#testerTraits").value);
+  data.set(TESTER_FORM.entries.stuck,$("#testerStuck").value);
+  if($("#testerKeep").value)data.set(TESTER_FORM.entries.keep,$("#testerKeep").value);
+  data.set(TESTER_FORM.entries.message,$("#testerMessage").value);
+  const button=$("#testerSubmit");
+  button.disabled=true;button.textContent="傳送中…";
+  try{
+    await fetch(TESTER_FORM.action,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:data.toString()});
+    status.textContent="已傳給 Liang，謝謝你當第一批測試者。你的答案不會公開在群組。";
+    button.textContent="已傳送";
+  }catch(error){
+    status.textContent="傳送失敗，請檢查網路後再試一次。";
+    button.disabled=false;button.textContent="傳給 Liang";
+  }
+});
+
+(function bg(){
+  const canvas=$("#bgCanvas"),ctx=canvas.getContext("2d");
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const colors=["rgba(190,245,255,","rgba(85,223,255,","rgba(125,255,235,","rgba(255,175,210,","rgba(255,255,255,"];
+  let width=0,height=0,frame=0;
+  function resize(){
+    const ratio=Math.min(window.devicePixelRatio||1,1.5);
+    width=window.innerWidth;height=window.innerHeight;
+    canvas.width=Math.floor(width*ratio);canvas.height=Math.floor(height*ratio);
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    if(reduced)draw(0);
+  }
+  const nodes=Array.from({length:96},(_,i)=>({
+    x:(Math.sin(i*127.1)*43758.5453)%1,
+    y:(Math.sin(i*311.7)*12543.123)%1,
+    phase:i*1.618,
+    speed:.00012+(i%7)*.000018,
+    size:i%13===0?1.8:1
+  })).map(node=>({x:Math.abs(node.x),y:Math.abs(node.y),phase:node.phase,speed:node.speed,size:node.size}));
+  function draw(time){
+    ctx.clearRect(0,0,width,height);
+    const points=nodes.map(node=>({
+      x:node.x*width+Math.sin(time*node.speed+node.phase)*22,
+      y:node.y*height+Math.cos(time*node.speed*.82+node.phase)*18,
+      size:node.size,
+      phase:node.phase
+    }));
+    for(let i=0;i<points.length;i++){
+      for(let j=i+1;j<points.length;j++){
+        const dx=points[i].x-points[j].x,dy=points[i].y-points[j].y;
+        const dist=Math.hypot(dx,dy);
+        if(dist<132){
+          const alpha=(1-dist/132)*.16;
+          ctx.beginPath();ctx.moveTo(points[i].x,points[i].y);ctx.lineTo(points[j].x,points[j].y);
+          ctx.strokeStyle=`rgba(143,216,242,${alpha})`;ctx.lineWidth=.7;ctx.stroke();
+        }
+      }
+    }
+    points.forEach((point,index)=>{
+      const pulse=.55+Math.sin(time*.0016+point.phase)*.45;
+      ctx.beginPath();ctx.arc(point.x,point.y,point.size*(0.8+pulse*.45),0,Math.PI*2);
+      ctx.fillStyle=index%11===0?`rgba(242,184,204,${.34+pulse*.34})`:`rgba(190,240,248,${.28+pulse*.42})`;
+      ctx.shadowColor=index%11===0?"rgba(242,184,204,.65)":"rgba(143,216,242,.65)";
+      ctx.shadowBlur=index%7===0?9:3;ctx.fill();ctx.shadowBlur=0;
+    });
+    // A few slow signal pulses travelling through the network.
+    for(let signal=0;signal<7;signal++){
+      const a=points[(signal*13+Math.floor(time/2600))%points.length];
+      const b=points[(signal*29+17)%points.length];
+      const p=((time*.00008)+(signal*.17))%1;
+      const x=a.x+(b.x-a.x)*p,y=a.y+(b.y-a.y)*p;
+      ctx.beginPath();ctx.arc(x,y,1.7,0,Math.PI*2);
+      ctx.fillStyle="rgba(230,252,255,.82)";ctx.shadowColor="rgba(143,216,242,.9)";ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;
+    }
+  }
+  function animate(time){draw(time);frame=requestAnimationFrame(animate)}
+  window.addEventListener("resize",resize,{passive:true});
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden)cancelAnimationFrame(frame);
+    else if(!reduced)frame=requestAnimationFrame(animate);
+  });
+  resize();
+  if(!reduced)frame=requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
