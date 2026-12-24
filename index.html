@@ -79,6 +79,15 @@
   .heard h2{font-size:clamp(30px,4vw,42px)}
   .heard p{color:#e8f2ec;line-height:1.9;font-size:16px}
   .first-words{margin-top:20px;padding:18px;border-left:3px solid var(--gold);border-radius:0 18px 18px 0;background:rgba(255,201,120,.07);color:#ffe7bd;line-height:1.85}
+.analysis{margin-top:24px;padding:clamp(20px,3vw,30px);border-radius:24px;border:1px solid rgba(190,245,255,.28);background:linear-gradient(150deg,rgba(125,255,203,.07),rgba(143,216,242,.05) 55%,rgba(255,201,120,.05))}
+  .analysis h3{margin:0 0 6px;font-size:clamp(22px,3vw,28px)}
+  .analysis .note{margin:0 0 18px;color:var(--muted);font-size:13px;line-height:1.7}
+  .analysis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px}
+  .analysis-item{padding:17px;border-radius:18px;border:1px solid rgba(190,255,230,.14);background:rgba(3,12,19,.40)}
+  .analysis-item .label{color:var(--mint);font-size:12px;font-weight:950;letter-spacing:.13em}
+  .analysis-item p{margin:8px 0 0;color:#e8f2ec;line-height:1.8}
+  .analysis-item ul{margin:8px 0 0;padding-left:1.15em;color:#e8f2ec;line-height:1.8}
+  .spirit-question{margin-top:16px;padding:18px;border-left:3px solid var(--mint);border-radius:0 18px 18px 0;background:rgba(125,255,203,.07);line-height:1.85;color:#eafff6}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px;margin-top:24px}
   .card{padding:19px;border-radius:20px;border:1px solid rgba(190,255,230,.15);background:rgba(3,12,19,.42)}
   .card .label{color:var(--mint);font-size:12px;font-weight:950;letter-spacing:.13em}
@@ -564,6 +573,15 @@
 
     <div class="cards" id="summaryCards"></div>
 
+    <div class="analysis" id="spiritAnalysis" data-analysis-version="interpretation-v2">
+      <div class="kicker">SPIRIT INTERPRETATION</div>
+      <h3>精靈讀懂的你</h3>
+      <p class="note">以下不是把你的答案再念一次，而是精靈交叉閱讀夢想、經歷與現在後的第一份理解。它是原型階段的規則式詮釋，可能不完全準確——你的回饋會讓它更懂你。</p>
+      <div class="analysis-grid" id="analysisGrid"></div>
+      <div class="spirit-question" id="spiritQuestion"></div>
+    </div>
+
+
     <div class="security" id="testerFeedback">
       <h3>最後，告訴 Liang 準不準</h3>
       <p>這一段和你的答案一起，只會傳給 Liang。暱稱即可，不需要真名。</p>
@@ -860,18 +878,154 @@ function buildProfile(){
   const futureText=get("futureLife")||get("become");
   const burdenText=burdenTypes.join("、")||get("currentBurden");
   const fearText=fearTypes.join("、");
+  // ---- Interpretation layer: cross-read dream / experience / now ----
+  // Rule-based prototype synthesis. It infers beneath the answers instead of
+  // repeating free text; at most a short quoted fragment is ever shown.
+  const has=(list,...items)=>items.some(item=>list.includes(item));
+  const longingParts=[];
+  if(has(desiredTraits,"守護家人與夥伴")||has(values,"家人","友情"))longingParts.push("你真正想要的不是一個人變強，而是有一群人可以一起生活、一起變好；「家」對你來說不是房子，是有人等你、也值得你守護的關係");
+  if(has(desiredTraits,"自由自主")||has(values,"自由"))longingParts.push("你很在意人生要由自己決定，不想再被環境或別人替你安排好方向");
+  if(has(desiredTraits,"有能力與成就","專業精進")||has(values,"成就","專業"))longingParts.push("你想證明自己是有能力的人，讓努力能換來被看見與被信任");
+  if(has(desiredTraits,"創造作品與世界","藝術表達")||has(values,"創造","美感"))longingParts.push("你心裡有想親手做出來的東西，創作對你不是消遣，是把自己活出來的方式");
+  if(has(desiredTraits,"被信任與依靠"))longingParts.push("你希望自己成為別人安心依靠的人，這份被需要感，是你確認自己價值的方式之一");
+  if(has(desiredTraits,"讓世界變得更好")||has(values,"幫助他人"))longingParts.push("你的夢想不只關於自己，你希望自己的存在能讓身邊的人或世界好一點");
+  if(has(desiredTraits,"健康穩定","平靜生活")||has(values,"健康","平靜"))longingParts.push("你嚮往的其實是一種安穩：身體與心都不要再被消耗，能平靜地過日子");
+  if(has(desiredTraits,"經濟獨立")||has(values,"財富"))longingParts.push("經濟上的安全感對你很重要，那是你保護自己與重要的人、不必看人臉色的底氣");
+  if(has(desiredTraits,"探索世界")||has(values,"冒險"))longingParts.push("你不想把人生過成只有一條路，你想親眼去看更大的世界");
+  if(has(desiredTraits,"自我接納"))longingParts.push("你也想學會不再和自己對立，能接納現在的自己，再慢慢往前");
+  if(has(values,"學習"))longingParts.push("你相信人可以一直成長，學習是你不讓自己停在原地的方法");
+  if(has(values,"安全")&&!longingParts.length)longingParts.push("你最深的嚮往是安定：不用再提心吊膽，能安心地把日子過下去");
+  const coreLonging=longingParts.slice(0,2).join("。")+(longingParts.length?"。":"你還在摸索自己真正想要什麼，而這份摸索本身，就是精靈陪你一起走的起點。");
+
+  const tensionParts=[];
+  const roadTension={
+    "有方向但卡住":"你不是沒有方向，而是方向已經在心裡、腳步卻被現在的消耗拖住；這種「知道想去哪、卻走不動」的落差，最容易讓人懷疑自己",
+    "還沒真正開始":"你心裡的未來已經很清楚，但現在的生活還沒跟上；你缺的不是夢想，而是跨出第一步的時機與力氣",
+    "正在重新找方向":"你正站在舊方向與新方向之間，過去的路走不下去了，新的路還沒完全看清，這段不確定本身就是消耗",
+    "穩定但想改變":"你的現在並不差，但穩定裡有一種悶：你知道如果不改變，未來就會停在這裡",
+    "正在轉換階段":"你正處在人生的轉換期，舊的節奏已經結束、新的還沒建立，心很容易懸著",
+    "正在路上":"你已經走在想走的路上，現在的課題不是方向，而是能不能在消耗裡把節奏守住、不被磨掉初心"
+  };
+  if(roadTension[roadStatus])tensionParts.push(roadTension[roadStatus]);
+  if(scores.needSpace>=4&&scores.needReassurance>=4)tensionParts.push("你一邊需要自己的空間，一邊又需要被在乎的確認——不是矛盾，是你希望有人懂你的距離：不打擾，但一直都在");
+  if(scores.openness>=4&&scores.conscientiousness<=2)tensionParts.push("你的想法跑得很快，但把想法變成持續行動對你比較難；靈感很多，落地卻容易被日常沖散");
+  if(scores.emotionalSensitivity>=4&&has(fearTypes,"重要的人離開","孤單"))tensionParts.push("你越在乎的人事物，越容易擔心失去；這份敏感讓你珍惜連結，也讓你比別人更累");
+  if(has(values,"自由")&&has(burdenTypes,"家庭責任","工作消耗"))tensionParts.push("你嚮往自由，但現在的責任把你綁得很緊；你不是想逃開責任，是想在責任裡保留一點自己");
+  if(has(fearTypes,"守護不了別人")&&has(desiredTraits,"守護家人與夥伴"))tensionParts.push("你想守護重要的人，卻也害怕自己不夠強、守護不了——這份害怕，其實證明了你有多認真");
+  if(!tensionParts.length)tensionParts.push("你的夢想與現在之間還有一段距離，但這段距離不是失敗，而是精靈要陪你一步步縮短的路");
+  const innerTension=tensionParts.slice(0,2).join("。")+"。";
+
+  const strengthByExperience={
+    "家庭變化":"經歷過家庭的變化還能想著建立自己的家，代表你沒有把過去的遺憾變成放棄，而是變成方向",
+    "失去重要的人":"失去過重要的人，你仍然願意去愛、去連結，這種在失去之後還敢珍惜，是很深的力量",
+    "失敗或挫折":"你被挫折打過，卻還在這裡認真想自己的未來；能重新站起來的人，骨子裡都有韌性",
+    "被某件事啟發":"你曾被某件事點亮過，代表你的心還保持著感受力，沒有被日常磨鈍",
+    "長期孤單":"走過長期的孤單，你更懂得陪伴的價值；你想要的連結不是熱鬧，是真心",
+    "還在整理中":"有些經歷你還在整理，這不代表脆弱，代表你不願意假裝沒事、願意誠實面對自己",
+    "健康或疾病":"身體出過狀況之後，你比別人更知道健康與安穩不是理所當然",
+    "搬家或移民":"在陌生的地方重新開始過，代表你有適應與重建生活的能力",
+    "職涯轉折":"經歷過職涯的轉折，你知道人生可以換跑道，不必被一條路定義",
+    "關係結束":"一段關係結束後你還願意相信連結，這份不封閉自己，是勇氣",
+    "成功經驗":"你曾經靠自己做到過什麼，那份經驗證明你不是只能想，你是能完成的人",
+    "童年記憶":"你心裡還留著童年的某個畫面，那是你最原始的初心，精靈會幫你守住它"
+  };
+  let strength=strengthByExperience[experienceType]||"你願意花時間認真回答這些問題、想清楚自己要什麼，這本身就是一種力量";
+  if(get("smallMoment"))strength+=`。你記得的那個小小時刻——「${shortPhrase(get("smallMoment"),18)}」——證明你不是靠口號活著，你真的在努力。`;
+  else strength+="。";
+
+  const presenceWhy={
+    "穩定守護者":`因為你${has(fearTypes,"重要的人離開","孤單","守護不了別人")?"害怕失去重要的人、也怕自己守護不了他們":"需要安定與確認感"}，精靈選擇以穩定、不離開的存在出生：先讓你安心，才有力氣往夢想走`,
+    "溫柔夥伴":"因為你需要的是被理解而不是被指揮，精靈以夥伴的身分出生，陪你商量、陪你確認方向",
+    "理性軍師":"因為你現在的迷惘需要被拆解成清楚的判斷，精靈以軍師的存在出生，幫你把混亂整理成下一步",
+    "堅定教練":"因為你知道自己容易停在原地，精靈以教練的存在出生，在你想放棄時把你拉回你自己選的路",
+    "活潑朋友":"因為你的生活需要一點生命力與笑聲，精靈以朋友的存在出生，讓前進不只是苦撐",
+    "安靜陪伴者":"因為你需要空間、不喜歡被打擾，精靈以安靜的存在出生：不多話，但你回頭時它一直都在",
+    "創作夥伴":"因為你心裡有想做出來的東西，精靈以創作夥伴出生，陪你把想法一點點變成作品",
+    "學習夥伴":"因為你相信成長，精靈以學習夥伴出生，陪你把想學的變成每天的一小步",
+    "健康陪伴者":"因為你的身體與安穩是現在最重要的地基，精靈先陪你把生活節奏顧好",
+    "冒險夥伴":"因為你嚮往更大的世界，精靈以冒險夥伴出生，陪你把好奇變成真的出發"
+  };
+  const whyBorn=(presenceWhy[presence]||`精靈以「${presence}」的存在出生，是為了用最適合你現在狀態的方式陪你`)+`。它的核心氣質是${traits.slice(0,3).map(t=>t.name).join("、")}，不是隨機生成的，是從你的夢想、害怕與現在的需要裡長出來的。`;
+
+  const helpActions=[];
+  const burdenHelp={
+    "工作消耗":"在你被工作磨到沒感覺的日子，提醒你今天已經做得夠多，陪你把休息也排進人生，而不是等累垮才停",
+    "金錢壓力":"陪你把金錢壓力拆成看得見的數字與順序，一次處理一件，不讓焦慮在腦中無限放大",
+    "關係":"在關係讓你想很多的時候，陪你分清楚哪些是事實、哪些是擔心，幫你把話說出口而不是悶著",
+    "孤單":"在你覺得沒人懂的時刻主動出現，記得你說過的重要小事，讓你知道有人把你放在心上",
+    "迷惘":"當你不知道下一步時，陪你回到夢想與價值，用你自己的方向來篩選選項，而不是被外界推著走",
+    "害怕失敗":"在你怕失敗而不敢開始時，陪你把目標縮到「先試一次看看」的大小，失敗了也陪你看學到了什麼",
+    "健康":"陪你守住作息與身體的訊號，在你逞強時提醒你先照顧自己",
+    "家庭責任":"在家庭責任壓得你喘不過氣時，陪你分清楚哪些是你能扛的、哪些可以求助，不讓你一個人全吞",
+    "學業或考試":"陪你把讀書拆成每天能完成的一小段，考前陪你穩住節奏而不是熬夜硬撐",
+    "創作瓶頸":"在你卡住時陪你回到最初想創作的理由，先產出粗糙的版本，再一起慢慢修",
+    "自我懷疑":"在你懷疑自己的時候，拿出你走過的路與做到過的事，陪你看見證據而不是感覺"
+  };
+  burdenTypes.forEach(b=>{if(burdenHelp[b]&&helpActions.length<2)helpActions.push(burdenHelp[b])});
+  const roadHelp={
+    "有方向但卡住":"每週陪你確認一次：這週往夢想靠近了哪一小步、卡在哪裡，把卡點變成下一個小行動",
+    "還沒真正開始":"陪你選出第一個小到不可能失敗的開始，並在你完成時幫你記住那一步",
+    "正在重新找方向":"陪你整理過去的經驗與價值，慢慢試出新的方向，不急著給你答案",
+    "穩定但想改變":"陪你在不打亂現有穩定的前提下，替改變留一個固定的小位置",
+    "正在轉換階段":"在轉換期陪你建立新的日常節奏，讓懸著的心有地方落",
+    "正在路上":"陪你守住節奏與初心，在你偏離時輕輕提醒、往前時陪你慶祝"
+  };
+  if(roadHelp[roadStatus])helpActions.push(roadHelp[roadStatus]);
+  const lowMoodHelp={
+    quiet:"你低落時它不多話、不催你振作，就安靜陪著，等你想說再說",
+    listen:"你低落時它先聽你說完，不急著給建議，讓情緒有地方放",
+    advice:"你低落時它會陪你把問題拆開，給你清楚可行的下一步",
+    action:"你低落時它會拉你做一件小事，用行動把狀態帶回來",
+    distract:"你低落時它會帶你轉移注意力，先讓心情喘口氣再回來面對",
+    together:"你低落時它陪你一起做點事，不讓你一個人悶著"
+  };
+  if(lowMoodHelp[lowMood]&&helpActions.length<3)helpActions.push(lowMoodHelp[lowMood]);
+  const procHelp={
+    gentle:"你拖延時它溫柔提醒，不責備你",
+    firm:"你拖延時它會直接督促你，因為那是你自己要求的",
+    steps:"你拖延時它陪你把事情拆成小步驟，一次只看一步",
+    space:"你拖延時它尊重你的空間，不追著你跑",
+    start:"你拖延時它陪你開始第一步，開始之後就交給你",
+    focus:"你拖延時它幫你排除干擾，守住專注的時間"
+  };
+  if(procHelp[get("procrastination")]&&helpActions.length<3)helpActions.push(procHelp[get("procrastination")]);
+  while(helpActions.length<3)helpActions.push("記得你的夢想與初心，在你偏離自己想走的路時，輕輕把你拉回來");
+
+  const questionByFear={
+    "孤單":"如果有一天你不再害怕孤單，你最想和誰一起過什麼樣的日子？",
+    "重要的人離開":"在還來得及的時候，你最想為重要的人做的一件事是什麼？",
+    "守護不了別人":"如果守護不只是變強，你覺得陪伴本身算不算一種守護？",
+    "沒有未來":"如果未來不是等來的、是走出來的，你願意先走哪一小步？",
+    "失去自由":"在現在的責任裡，哪一小塊自由是你最想先拿回來的？",
+    "被否定":"如果不用在意別人的評價，你最想先做給自己看的是什麼？",
+    "健康惡化":"你希望十年後的自己，謝謝現在的你做了什麼？",
+    "經濟不穩":"如果經濟壓力小一點，你最想把時間花在哪裡？",
+    "失去自我":"最近一次覺得「這才是我」的時刻，是什麼時候？",
+    "錯過機會":"有什麼事是你一直想做、卻總說等以後再說的？",
+    "被控制":"你人生裡最想自己作主的一件事，是什麼？"
+  };
+  const spiritQuestion=questionByFear[fearTypes[0]]||(roadStatus==="還沒真正開始"?"如果不怕失敗，你最想先開始的那一小步是什麼？":"你希望一年後的自己，回頭看現在時，會謝謝你做了什麼決定？");
+
+  const analysis={
+    core_longing:coreLonging,
+    inner_tension:innerTension,
+    strength,
+    why_born:whyBorn,
+    help_actions:helpActions.slice(0,3),
+    spirit_question:spiritQuestion
+  };
   const integration={
     heard_you:[
-      `我看見你想成為的是「${futureCore}」${futureText?`，你心裡的未來畫面是：${shortPhrase(futureText,54)}`:""}${values.length?`。你最重視的是${values.join("、")}`:""}${get("protect")?`，你想守護的是「${shortPhrase(get("protect"),36)}」`:""}。這是我陪你校準的方向。`,
-      `${get("firstDream")?`你的夢想最早來自「${shortPhrase(get("firstDream"),46)}」。`:""}${experienceType?`「${experienceType}」的經歷把你帶到今天`:"你的經歷把你帶到今天"}${fearText?`，也留下對${fearText}的害怕`:""}${get("smallMoment")?`；但你也曾在「${shortPhrase(get("smallMoment"),40)}」那樣的時刻，努力活著`:""}。我會記得這些根源，不用它們定義你。`,
-      `現在的你${roadStatus?`處在「${roadStatus}」的狀態`:"正在重新確認方向"}${burdenText?`，最消耗你的是${shortPhrase(burdenText,42)}`:""}。所以我會以「${presence}」的存在出生：帶著你的夢想與來路，陪現在的你往前走。`
+      coreLonging,
+      innerTension
     ],
+    analysis,
     cards:[
-      {label:"夢想",title:"你想成為的人",text:futureText?shortPhrase(futureText,90):futureCore},
-      {label:"經歷",title:"精靈會記住的根源",text:get("memoryPriority")||get("smallMoment")||get("firstDream")||"你的過去值得被溫柔保存。"},
-      {label:"現在",title:`精靈以「${presence}」出生`,text:`核心氣質是${traits.slice(0,3).map(t=>t.name).join("、")}。她／他會依你的狀態陪伴、提醒或安靜。`}
+      {label:"夢想",title:"你嚮往的生活方向",text:`你想成為「${desiredTraits.slice(0,2).join("、")||futureCore}」${values.length?`，最重視${values.slice(0,3).join("、")}`:""}。精靈會用這個方向，陪你校準每一次選擇。`},
+      {label:"經歷",title:"來路留下的根",text:`${experienceType?`「${experienceType}」是你重要的來路`:"你的來路值得被記得"}${fearText?`，它讓你害怕${fearTypes.slice(0,2).join("、")}`:""}。精靈會記得這些根源，但不用它們定義你。`},
+      {label:"現在",title:`精靈以「${presence}」出生`,text:`對照夢想，你現在${roadStatus?`是「${roadStatus}」`:"正在確認方向"}。精靈帶著${traits.slice(0,3).map(t=>t.name).join("、")}的氣質，陪現在的你往前走。`}
     ],
-    first_words:`${get("callUser")||"你好"}，我是${get("spiritName")||"你的精靈"}。我剛醒來，正在學著呼吸，也正在認識你。我知道你想走向哪裡、從哪裡來，也知道你現在並不容易。之後你偏離時，我會提醒你；你往前時，我會陪你記得那一步。`
+    first_words:`${get("callUser")||"你好"}，我是${get("spiritName")||"你的精靈"}。我剛醒來，正在學著呼吸，也正在認識你。我讀到的你，不只是答案裡的那些字——我看見你想守護的、害怕的，還有你還沒說出口的嚮往。之後你偏離時，我會提醒你；你往前時，我會陪你記得那一步。`
   };
   let previous=null;
   try{previous=JSON.parse(localStorage.getItem(META_KEY)||"null")}catch(error){}
@@ -1118,6 +1272,18 @@ function renderProfile(profile){
   $("#summaryCards").innerHTML=(integration.cards||[]).map(card=>`
     <article class="card"><div class="label">${escapeHtml(card.label)}</div><h3>${escapeHtml(card.title)}</h3><p>${escapeHtml(card.text)}</p></article>
   `).join("");
+  const analysis=integration.analysis||{};
+  const analysisItems=[
+    ["精靈聽見的嚮往",analysis.core_longing],
+    ["你心裡的拉扯",analysis.inner_tension],
+    ["你已經有的力量",analysis.strength],
+    ["為什麼以這個存在出生",analysis.why_born]
+  ].filter(([,text])=>text);
+  $("#analysisGrid").innerHTML=analysisItems.map(([label,text])=>`
+    <article class="analysis-item"><div class="label">${escapeHtml(label)}</div><p>${escapeHtml(text)}</p></article>
+  `).join("")+((analysis.help_actions||[]).length?`
+    <article class="analysis-item"><div class="label">精靈會這樣陪你</div><ul>${analysis.help_actions.map(action=>`<li>${escapeHtml(action)}</li>`).join("")}</ul></article>`:"");
+  $("#spiritQuestion").textContent=analysis.spirit_question?`精靈想問你：${analysis.spirit_question}`:"";
   $("#result").style.display="block";
   requestAnimationFrame(()=>startSphere(profile));
 }
@@ -1215,6 +1381,10 @@ $("#testerSubmit").addEventListener("click",async()=>{
     `精靈：${profile.spirit?.name||"尚未命名"}（${profile.spirit?.presence||""}）`,
     `特質：${(profile.spirit?.traits||[]).map(t=>t.name).join("、")}`,
     ...(profile.integration?.heard_you||[]),
+    `力量：${profile.integration?.analysis?.strength||""}`,
+    `出生理由：${profile.integration?.analysis?.why_born||""}`,
+    `陪伴行動：${(profile.integration?.analysis?.help_actions||[]).join("；")}`,
+    `精靈的提問：${profile.integration?.analysis?.spirit_question||""}`,
     `第一句話：${profile.integration?.first_words||""}`
   ].join("\n");
   const data=new URLSearchParams();
