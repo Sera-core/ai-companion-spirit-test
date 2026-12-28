@@ -406,7 +406,7 @@
       <label class="q" for="turningPoint">想補充那段經歷嗎？<span class="hint">可跳過，一兩句就好。</span></label>
       <textarea id="turningPoint" name="turningPoint"></textarea>
 
-      <label class="q">經歷留下的害怕是什麼？<span class="hint">可複選。它會影響精靈如何守護你，也呼應你想守護的東西。</span></label>
+      <label class="q">你害怕什麼？<span class="hint">可複選。不管是過去留下的、現在正在面對的，還是對未來的擔心都可以。它會影響精靈如何守護你，也呼應你想守護的東西。</span></label>
       <div class="choices">
         <label class="choice"><input type="checkbox" name="fearTypes" value="孤單"><span>孤單</span></label>
         <label class="choice"><input type="checkbox" name="fearTypes" value="重要的人離開"><span>重要的人離開</span></label>
@@ -1019,7 +1019,7 @@ function buildProfile(){
     analysis,
     cards:[
       {label:"夢想",title:"你嚮往的方向",text:`想成為「${desiredTraits.slice(0,2).join("、")||futureCore}」${values.length?`，最重視${values.slice(0,3).join("、")}`:""}。`},
-      {label:"經歷",title:"來路留下的根",text:`${experienceType?`「${experienceType}」是你的來路`:"你的來路值得被記得"}${fearText?`，留下的害怕是${fearTypes.slice(0,2).join("、")}`:""}。`},
+      {label:"經歷",title:"來路留下的根",text:`${experienceType?`「${experienceType}」是你的來路`:"你的來路值得被記得"}${fearText?`，你害怕的是${fearTypes.slice(0,2).join("、")}`:""}。`},
       {label:"現在",title:`以「${presence}」出生`,text:`現在${roadStatus?`是「${roadStatus}」`:"正在確認方向"}，帶著${traits.slice(0,3).map(t=>t.name).join("、")}的氣質。`}
     ],
     first_words:`${get("callUser")||"你好"}，我是${get("spiritName")||"你的精靈"}。我剛醒來，正在學著認識你——下面是我第一次讀懂的你。`
