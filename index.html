@@ -573,7 +573,7 @@
 
     <div class="cards" id="summaryCards"></div>
 
-    <div class="analysis" id="spiritAnalysis" data-analysis-version="interpretation-v2">
+    <div class="analysis" id="spiritAnalysis" data-analysis-version="interpretation-v3-dedup">
       <div class="kicker">SPIRIT INTERPRETATION</div>
       <h3>精靈讀懂的你</h3>
       <p class="note">以下不是把你的答案再念一次，而是精靈交叉閱讀夢想、經歷與現在後的第一份理解。它是原型階段的規則式詮釋，可能不完全準確——你的回饋會讓它更懂你。</p>
@@ -895,7 +895,7 @@ function buildProfile(){
   if(has(desiredTraits,"自我接納"))longingParts.push("你也想學會不再和自己對立，能接納現在的自己，再慢慢往前");
   if(has(values,"學習"))longingParts.push("你相信人可以一直成長，學習是你不讓自己停在原地的方法");
   if(has(values,"安全")&&!longingParts.length)longingParts.push("你最深的嚮往是安定：不用再提心吊膽，能安心地把日子過下去");
-  const coreLonging=longingParts.slice(0,2).join("。")+(longingParts.length?"。":"你還在摸索自己真正想要什麼，而這份摸索本身，就是精靈陪你一起走的起點。");
+  const coreLonging=longingParts.slice(0,1).join("。")+(longingParts.length?"。":"你還在摸索自己真正想要什麼，而這份摸索本身，就是精靈陪你一起走的起點。");
 
   const tensionParts=[];
   const roadTension={
@@ -913,7 +913,7 @@ function buildProfile(){
   if(has(values,"自由")&&has(burdenTypes,"家庭責任","工作消耗"))tensionParts.push("你嚮往自由，但現在的責任把你綁得很緊；你不是想逃開責任，是想在責任裡保留一點自己");
   if(has(fearTypes,"守護不了別人")&&has(desiredTraits,"守護家人與夥伴"))tensionParts.push("你想守護重要的人，卻也害怕自己不夠強、守護不了——這份害怕，其實證明了你有多認真");
   if(!tensionParts.length)tensionParts.push("你的夢想與現在之間還有一段距離，但這段距離不是失敗，而是精靈要陪你一步步縮短的路");
-  const innerTension=tensionParts.slice(0,2).join("。")+"。";
+  const innerTension=tensionParts.slice(0,1).join("。")+"。";
 
   const strengthByExperience={
     "家庭變化":"經歷過家庭的變化還能想著建立自己的家，代表你沒有把過去的遺憾變成放棄，而是變成方向",
@@ -945,7 +945,7 @@ function buildProfile(){
     "健康陪伴者":"因為你的身體與安穩是現在最重要的地基，精靈先陪你把生活節奏顧好",
     "冒險夥伴":"因為你嚮往更大的世界，精靈以冒險夥伴出生，陪你把好奇變成真的出發"
   };
-  const whyBorn=(presenceWhy[presence]||`精靈以「${presence}」的存在出生，是為了用最適合你現在狀態的方式陪你`)+`。它的核心氣質是${traits.slice(0,3).map(t=>t.name).join("、")}，不是隨機生成的，是從你的夢想、害怕與現在的需要裡長出來的。`;
+  const whyBorn=(presenceWhy[presence]||`精靈以「${presence}」的存在出生，是為了用最適合你現在狀態的方式陪你`)+"。";
 
   const helpActions=[];
   const burdenHelp={
@@ -989,7 +989,7 @@ function buildProfile(){
     focus:"你拖延時它幫你排除干擾，守住專注的時間"
   };
   if(procHelp[get("procrastination")]&&helpActions.length<3)helpActions.push(procHelp[get("procrastination")]);
-  while(helpActions.length<3)helpActions.push("記得你的夢想與初心，在你偏離自己想走的路時，輕輕把你拉回來");
+  ["記得你的夢想與初心，在你偏離自己想走的路時，輕輕把你拉回來","把你說過的重要小事記下來，在對的時候提起，讓你知道有人放在心上","在你往前走了一步時，陪你把那一步記住，而不是只看還沒做到的部分"].forEach(f=>{if(helpActions.length<3&&!helpActions.includes(f))helpActions.push(f)});
 
   const questionByFear={
     "孤單":"如果有一天你不再害怕孤單，你最想和誰一起過什麼樣的日子？",
@@ -1011,21 +1011,18 @@ function buildProfile(){
     inner_tension:innerTension,
     strength,
     why_born:whyBorn,
-    help_actions:helpActions.slice(0,3),
+    help_actions:[...new Set(helpActions)].slice(0,3),
     spirit_question:spiritQuestion
   };
   const integration={
-    heard_you:[
-      coreLonging,
-      innerTension
-    ],
+    heard_you:[],
     analysis,
     cards:[
-      {label:"夢想",title:"你嚮往的生活方向",text:`你想成為「${desiredTraits.slice(0,2).join("、")||futureCore}」${values.length?`，最重視${values.slice(0,3).join("、")}`:""}。精靈會用這個方向，陪你校準每一次選擇。`},
-      {label:"經歷",title:"來路留下的根",text:`${experienceType?`「${experienceType}」是你重要的來路`:"你的來路值得被記得"}${fearText?`，它讓你害怕${fearTypes.slice(0,2).join("、")}`:""}。精靈會記得這些根源，但不用它們定義你。`},
-      {label:"現在",title:`精靈以「${presence}」出生`,text:`對照夢想，你現在${roadStatus?`是「${roadStatus}」`:"正在確認方向"}。精靈帶著${traits.slice(0,3).map(t=>t.name).join("、")}的氣質，陪現在的你往前走。`}
+      {label:"夢想",title:"你嚮往的方向",text:`想成為「${desiredTraits.slice(0,2).join("、")||futureCore}」${values.length?`，最重視${values.slice(0,3).join("、")}`:""}。`},
+      {label:"經歷",title:"來路留下的根",text:`${experienceType?`「${experienceType}」是你的來路`:"你的來路值得被記得"}${fearText?`，留下的害怕是${fearTypes.slice(0,2).join("、")}`:""}。`},
+      {label:"現在",title:`以「${presence}」出生`,text:`現在${roadStatus?`是「${roadStatus}」`:"正在確認方向"}，帶著${traits.slice(0,3).map(t=>t.name).join("、")}的氣質。`}
     ],
-    first_words:`${get("callUser")||"你好"}，我是${get("spiritName")||"你的精靈"}。我剛醒來，正在學著呼吸，也正在認識你。我讀到的你，不只是答案裡的那些字——我看見你想守護的、害怕的，還有你還沒說出口的嚮往。之後你偏離時，我會提醒你；你往前時，我會陪你記得那一步。`
+    first_words:`${get("callUser")||"你好"}，我是${get("spiritName")||"你的精靈"}。我剛醒來，正在學著認識你——下面是我第一次讀懂的你。`
   };
   let previous=null;
   try{previous=JSON.parse(localStorage.getItem(META_KEY)||"null")}catch(error){}
