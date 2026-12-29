@@ -573,7 +573,7 @@
 
     <div class="cards" id="summaryCards"></div>
 
-    <div class="analysis" id="spiritAnalysis" data-analysis-version="interpretation-v3-dedup">
+    <div class="analysis" id="spiritAnalysis" data-analysis-version="interpretation-v4-emotion">
       <div class="kicker">SPIRIT INTERPRETATION</div>
       <h3>精靈讀懂的你</h3>
       <p class="note">以下不是把你的答案再念一次，而是精靈交叉閱讀夢想、經歷與現在後的第一份理解。它是原型階段的規則式詮釋，可能不完全準確——你的回饋會讓它更懂你。</p>
@@ -771,9 +771,26 @@ function buildProfile(){
   const lowMood=get("lowMood")==="other"&&get("lowMoodOther")?get("lowMoodOther"):get("lowMood");
   const scores=Object.fromEntries(scaleNames.map(name=>[name,num(name)]));
 
+  // Emotion signals from the person's own words (interpretation-v4-emotion).
+  // Free text outranks option labels: it is where the unique person shows.
+  const freeTextFields={
+    become:get("become"),desiredTraitsOther:get("desiredTraitsOther"),
+    futureLife:get("futureLife"),smallMoment:get("smallMoment"),
+    fearTypesOther:get("fearTypesOther"),burdenTypesOther:get("burdenTypesOther")
+  };
+  const strongPatterns=[/用我生命|拼了命|不放棄|絕不|一定要|無論如何/,/即便|就算|白頭偕老|永遠/,/保護我的夢想|守護.*夢想|重拾希望|重拾笑容/];
+  const hasStrongLanguage=text=>strongPatterns.some(pattern=>pattern.test(text||""));
+  const strongText=Object.values(freeTextFields).find(text=>hasStrongLanguage(text))||"";
+  const tabooText=get("taboo");
+  const hasTaboo=!!tabooText&&!/^(沒有|無|沒|none|no)[。！!]?$/i.test(tabooText);
+  const spaceReassuranceContradiction=scores.needSpace>=4&&scores.needReassurance>=4;
+
   const traitScores={溫柔:50,理性:42,幽默:34,活潑:34,沉穩:52,好奇:42,堅定:36,安靜:36,主動:36,守護:48,創造:40,學習:42};
   const reasons=Object.fromEntries(Object.keys(traitScores).map(name=>[name,[]]));
   const add=(name,points,reason)=>{traitScores[name]+=points;if(reason&&!reasons[name].includes(reason))reasons[name].push(reason)};
+  if(strongText){add("堅定",16,"你話裡有不放棄的決心");add("守護",10,"你想守護的東西對你很重要")}
+  if(hasTaboo){add("溫柔",12,"你畫下了一條需要被守護的線");add("守護",10)}
+  if(spaceReassuranceContradiction){add("安靜",10,"你需要不被打擾的距離");add("溫柔",10,"你也需要被在乎的確認")}
 
   if(values.includes("家人")||values.includes("友情")||desiredTraits.includes("守護家人與夥伴")){
     add("守護",22,"你想守護重要的人");add("溫柔",16,"你重視連結");
@@ -895,7 +912,47 @@ function buildProfile(){
   if(has(desiredTraits,"自我接納"))longingParts.push("你也想學會不再和自己對立，能接納現在的自己，再慢慢往前");
   if(has(values,"學習"))longingParts.push("你相信人可以一直成長，學習是你不讓自己停在原地的方法");
   if(has(values,"安全")&&!longingParts.length)longingParts.push("你最深的嚮往是安定：不用再提心吊膽，能安心地把日子過下去");
-  const coreLonging=longingParts.slice(0,1).join("。")+(longingParts.length?"。":"你還在摸索自己真正想要什麼，而這份摸索本身，就是精靈陪你一起走的起點。");
+  const genericLonging=longingParts.slice(0,1).join("。")+(longingParts.length?"。":"你還在摸索自己真正想要什麼，而這份摸索本身，就是精靈陪你一起走的起點。");
+  const clueCandidates=[
+    {source:"desiredTraitsOther",text:freeTextFields.desiredTraitsOther,weight:52},
+    {source:"become",text:freeTextFields.become,weight:50},
+    {source:"futureLife",text:freeTextFields.futureLife,weight:48},
+    {source:"smallMoment",text:freeTextFields.smallMoment,weight:38},
+    {source:"fearTypesOther",text:freeTextFields.fearTypesOther,weight:34},
+    {source:"burdenTypesOther",text:freeTextFields.burdenTypesOther,weight:30}
+  ].filter(clue=>clue.text).map(clue=>({...clue,
+    score:clue.weight+Math.min(clue.text.length,40)/4
+      +(hasStrongLanguage(clue.text)?18:0)
+      +(/白頭偕老|重拾希望|重拾笑容|探索無止境|自己品牌|大家庭/.test(clue.text)?14:0)
+      +(/愛|家人|夢想|希望|自由|創造|探索|笑容|平安|守護|保護/.test(clue.text)?8:0)
+  })).sort((a,b)=>b.score-a.score);
+  const primaryClue=clueCandidates[0]||null;
+  const secondaryClue=clueCandidates.find(clue=>clue!==primaryClue
+    &&["become","desiredTraitsOther","futureLife"].includes(clue.source)
+    &&!primaryClue.text.includes(clue.text)&&!clue.text.includes(primaryClue.text))||null;
+  const usedClueSources=[primaryClue?.source,secondaryClue?.source].filter(Boolean);
+  function quotePhrase(text,max=34){
+    const clause=String(text||"").split(/[，。；;]/)[0].trim();
+    return clause.length>=8&&clause.length<=max?clause:shortPhrase(text,max);
+  }
+  function emotionReading(text){
+    if(/重拾希望|重拾笑容|失去希望|失去笑容|讓世界更美好|更有愛/.test(text))return "我聽見的不是一句宏大的口號，而是你自己也走過低谷，所以想把希望和笑容帶回別人身上，同時也讓自己幸福";
+    if(/白頭偕老|愛的人|一起生活|平安健康/.test(text))return "你真正嚮往的不是轟轟烈烈，而是能和愛的人安穩地一起生活、平安健康地走到老；這份長久相守，是你所有努力最後想落回的地方";
+    if(/探索|無止境|更大的世界|去看世界/.test(text))return "你不想把人生過成只有一條路；探索對你不是逃離，而是確認自己還活著、還在往前";
+    if(/品牌|創業|創造|作品|做出來/.test(text))return "你心裡有想親手做出來的東西，創作對你不是消遣，是把自己活出來、也證明自己的方式";
+    if(/無法實現夢想|夢想.*無法|夢想.*熄/.test(text))return "你最怕的不是辛苦，而是夢想熄掉；所以你真正想要的，是有人陪你守著它、不輕看它";
+    if(/疾病|精神|生理|身體/.test(text))return "你的身心都背著不容易的負擔，卻還在想夢想與未來；這份不放棄，精靈會先接住，不會用輕鬆的話帶過";
+    if(/照顧|守護|保護|家人|大家庭|愛的人/.test(text))return "你想守護的不是面子，是身邊的人能平安、被愛；「家」對你來說是有人等你、也值得你回去的地方";
+    if(/不內耗|自由自在|自由/.test(text))return "你想要的自由不是任性，而是不再被內耗和別人的安排綁住，能由自己決定怎麼活";
+    if(/能力|成就|被看見|信任|認可|依靠/.test(text))return "你想證明自己是有能力的人，讓努力換來被看見與被信任，而不是一直被低估";
+    if(/健康|安穩|平靜|穩定/.test(text))return "你嚮往的是一種安穩：身體與心都不要再被消耗，能平靜地把日子過好";
+    if(/貢獻|幫助|社會/.test(text))return "你的夢想不只關於自己，你希望自己的存在能讓身邊的人或社會好一點";
+    return "這句話裡有你對自己的期待，精靈會記得它不是口號，而是陪你校準方向的起點";
+  }
+  const coreLonging=primaryClue
+    ?`你寫下「${quotePhrase(primaryClue.text,34)}」。${emotionReading(primaryClue.text)}。`
+      +(secondaryClue?`而你${secondaryClue.source==="futureLife"?"描繪的生活":"補上的那句"}「${quotePhrase(secondaryClue.text,26)}」，讓這份嚮往有了具體的落點。`:"")
+    :genericLonging;
 
   const tensionParts=[];
   const roadTension={
@@ -906,12 +963,14 @@ function buildProfile(){
     "正在轉換階段":"你正處在人生的轉換期，舊的節奏已經結束、新的還沒建立，心很容易懸著",
     "正在路上":"你已經走在想走的路上，現在的課題不是方向，而是能不能在消耗裡把節奏守住、不被磨掉初心"
   };
+  if(spaceReassuranceContradiction)tensionParts.push("你一邊需要自己的空間，一邊又需要被在乎的確認——不是矛盾，是你希望有人懂你的距離：不打擾，但一直都在");
   if(roadTension[roadStatus])tensionParts.push(roadTension[roadStatus]);
-  if(scores.needSpace>=4&&scores.needReassurance>=4)tensionParts.push("你一邊需要自己的空間，一邊又需要被在乎的確認——不是矛盾，是你希望有人懂你的距離：不打擾，但一直都在");
   if(scores.openness>=4&&scores.conscientiousness<=2)tensionParts.push("你的想法跑得很快，但把想法變成持續行動對你比較難；靈感很多，落地卻容易被日常沖散");
   if(scores.emotionalSensitivity>=4&&has(fearTypes,"重要的人離開","孤單"))tensionParts.push("你越在乎的人事物，越容易擔心失去；這份敏感讓你珍惜連結，也讓你比別人更累");
   if(has(values,"自由")&&has(burdenTypes,"家庭責任","工作消耗"))tensionParts.push("你嚮往自由，但現在的責任把你綁得很緊；你不是想逃開責任，是想在責任裡保留一點自己");
   if(has(fearTypes,"守護不了別人")&&has(desiredTraits,"守護家人與夥伴"))tensionParts.push("你想守護重要的人，卻也害怕自己不夠強、守護不了——這份害怕，其實證明了你有多認真");
+  if(/無法實現夢想/.test(freeTextFields.fearTypesOther+freeTextFields.burdenTypesOther))tensionParts.push("你一直努力，卻還看不到希望的曙光；你怕的不是辛苦本身，而是這麼用力，夢想還是無法實現");
+  else if(/疾病|精神|生理/.test(freeTextFields.burdenTypesOther))tensionParts.push("你的身心負擔已經很重，卻還要扛著夢想往前；這種累，別人很容易看不見");
   if(!tensionParts.length)tensionParts.push("你的夢想與現在之間還有一段距離，但這段距離不是失敗，而是精靈要陪你一步步縮短的路");
   const innerTension=tensionParts.slice(0,1).join("。")+"。";
 
@@ -930,7 +989,8 @@ function buildProfile(){
     "童年記憶":"你心裡還留著童年的某個畫面，那是你最原始的初心，精靈會幫你守住它"
   };
   let strength=strengthByExperience[experienceType]||"你願意花時間認真回答這些問題、想清楚自己要什麼，這本身就是一種力量";
-  if(get("smallMoment"))strength+=`。你記得的那個小小時刻——「${shortPhrase(get("smallMoment"),18)}」——證明你不是靠口號活著，你真的在努力。`;
+  if(get("smallMoment")&&!usedClueSources.includes("smallMoment"))strength+=`。你記得的那個小小時刻——「${shortPhrase(get("smallMoment"),18)}」——證明你不是靠口號活著，你真的在努力。`;
+  else if(strongText)strength+="。你話裡那種不放棄的勁，證明你不是靠口號活著，你真的在努力。";
   else strength+="。";
 
   const presenceWhy={
@@ -945,7 +1005,11 @@ function buildProfile(){
     "健康陪伴者":"因為你的身體與安穩是現在最重要的地基，精靈先陪你把生活節奏顧好",
     "冒險夥伴":"因為你嚮往更大的世界，精靈以冒險夥伴出生，陪你把好奇變成真的出發"
   };
-  const whyBorn=(presenceWhy[presence]||`精靈以「${presence}」的存在出生，是為了用最適合你現在狀態的方式陪你`)+"。";
+  const tabooGuard=!hasTaboo?""
+    :(/夢想/.test(tabooText)&&/不實際|否定|輕看|嘲笑|不可能/.test(tabooText)
+      ?"你畫下的那條線，我會守住：我不會輕看你的夢想，更不會拿它來否定你；那是需要被保護的地方，不是被評判的地方。"
+      :"你畫下的那條線，我會守住：不踩、不拿來開玩笑，也不把它變成刺向你的話。");
+  const whyBorn=(presenceWhy[presence]||`精靈以「${presence}」的存在出生，是為了用最適合你現在狀態的方式陪你`)+"。"+tabooGuard;
 
   const helpActions=[];
   const burdenHelp={
@@ -1006,8 +1070,27 @@ function buildProfile(){
   };
   const spiritQuestion=questionByFear[fearTypes[0]]||(roadStatus==="還沒真正開始"?"如果不怕失敗，你最想先開始的那一小步是什麼？":"你希望一年後的自己，回頭看現在時，會謝謝你做了什麼決定？");
 
+  function openingPromise(text){
+    if(/重拾希望|重拾笑容|失去希望|失去笑容|更有愛|更美好/.test(text))return "之後我陪你守著這份希望，不輕看它，也陪你先把自己照顧好";
+    if(/白頭偕老|愛的人|一起生活|平安健康/.test(text))return "之後我陪你一步步走向能和愛的人安穩生活的未來";
+    if(/探索|無止境|更大的世界/.test(text))return "之後我陪你把好奇走成真的路，不讓日常把你困住";
+    if(/品牌|創業|創造|作品/.test(text))return "之後我陪你把想法一點點做成真的，不催你，但也不讓它停在想像裡";
+    if(/無法實現夢想|夢想/.test(text))return "之後我陪你守著這個夢想，在你偏離時提醒你、往前時記住那一步";
+    if(/照顧|守護|保護|家人|大家庭/.test(text))return "之後我陪你守護重要的人，也提醒你把自己放進守護的名單裡";
+    return "之後你偏離自己想走的路時，我會提醒你；你往前時，我會陪你記得那一步";
+  }
+  const firstWordsText=primaryClue
+    ?`${get("callUser")||"你好"}，我是${get("spiritName")||"你的精靈"}。我先記住你寫的「${quotePhrase(primaryClue.text,30)}」——${openingPromise(primaryClue.text)}。`
+    :`${get("callUser")||"你好"}，我是${get("spiritName")||"你的精靈"}。我以「${presence}」出生，先陪你面對${fearTypes[0]||roadStatus||"現在的自己"}，再一起往${desiredTraits[0]||values[0]||"你想去的方向"}走。`;
+
   const analysis={
     core_longing:coreLonging,
+    opening_clue_source:primaryClue?primaryClue.source:null,
+    emotion_signals:{
+      strong_language:!!strongText,
+      space_reassurance_contradiction:spaceReassuranceContradiction,
+      taboo_guarded:hasTaboo
+    },
     inner_tension:innerTension,
     strength,
     why_born:whyBorn,
@@ -1022,7 +1105,7 @@ function buildProfile(){
       {label:"經歷",title:"來路留下的根",text:`${experienceType?`「${experienceType}」是你的來路`:"你的來路值得被記得"}${fearText?`，你害怕的是${fearTypes.slice(0,2).join("、")}`:""}。`},
       {label:"現在",title:`以「${presence}」出生`,text:`現在${roadStatus?`是「${roadStatus}」`:"正在確認方向"}，帶著${traits.slice(0,3).map(t=>t.name).join("、")}的氣質。`}
     ],
-    first_words:`${get("callUser")||"你好"}，我是${get("spiritName")||"你的精靈"}。我剛醒來，正在學著認識你——下面是我第一次讀懂的你。`
+    first_words:firstWordsText
   };
   let previous=null;
   try{previous=JSON.parse(localStorage.getItem(META_KEY)||"null")}catch(error){}
