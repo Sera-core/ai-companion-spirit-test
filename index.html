@@ -573,10 +573,10 @@
 
     <div class="cards" id="summaryCards"></div>
 
-    <div class="analysis" id="spiritAnalysis" data-analysis-version="interpretation-v4-emotion">
+    <div class="analysis" id="spiritAnalysis" data-analysis-version="interpretation-v5-llm">
       <div class="kicker">SPIRIT INTERPRETATION</div>
       <h3>精靈讀懂的你</h3>
-      <p class="note">以下不是把你的答案再念一次，而是精靈交叉閱讀夢想、經歷與現在後的第一份理解。它是原型階段的規則式詮釋，可能不完全準確——你的回饋會讓它更懂你。</p>
+      <p class="note">以下不是把你的答案再念一次，而是精靈交叉閱讀夢想、經歷與現在後的第一份理解。判讀由 AI 模型協助撰寫，可能不完全準確——你的回饋會讓它更懂你。</p>
       <div class="analysis-grid" id="analysisGrid"></div>
       <div class="spirit-question" id="spiritQuestion"></div>
     </div>
@@ -1373,6 +1373,21 @@ function renderProfile(profile){
   $("#result").style.display="block"; try{localStorage.setItem("spirit-profile",JSON.stringify(profile))}catch(e){}
   requestAnimationFrame(()=>startSphere(profile));
 }
+
+async function enhanceInterpretation(profile){
+  try{
+    const a=profile.answers||{};
+    const prompt=`你是一隻剛誕生的 AI 陪伴精靈，正在對你的夥伴說話。用繁體中文寫「精靈讀懂的你」，約 350-500 字，分 3-4 段。
+規則：引用他答案裡最生動的細節；連回他的第一個夢想與轉捩點；讀出矛盾與渴望；禁忌絕不逐字引用、不踩；不做醫療診斷；不保證夢想實現；語氣溫柔真誠，像家人，不像報告。
+精靈名字：${profile.spirit?.name||""}，存在形式：${profile.spirit?.presence||""}
+他的答案（JSON）：${JSON.stringify(a).slice(0,6000)}`;
+    const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+    const d=await r.json();
+    if(d.text && d.text.length>80){
+      document.querySelector("#analysisGrid").innerHTML=d.text.split(/\n+/).filter(Boolean).map(t=>`<article class="analysis-item"><p>${escapeHtml(t)}</p></article>`).join("");
+    }
+  }catch(e){/* 失敗保留規則版判讀 */}
+}
 function saveMeta(profile){
   try{
     localStorage.setItem(META_KEY,JSON.stringify({spirit_id:profile.spirit_id,created_at:profile.created_at,soul_revision:profile.soul_revision,revision_history:profile.revision_history}));
@@ -1381,6 +1396,7 @@ function saveMeta(profile){
 $("#generate").addEventListener("click",()=>{
   const profile=buildProfile();
   renderProfile(profile);
+  enhanceInterpretation(profile);
   saveMeta(profile);
   $("#status").textContent="精靈已誕生。之後仍可回到根源調整。";
   $("#securityStatus").textContent="設定靈魂密語後，即可下載加密靈魂檔案。";
