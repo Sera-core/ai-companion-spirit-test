@@ -294,7 +294,7 @@
     <div class="card" style="margin-top:22px">
       <div class="label">第一批測試者 · 先說清楚</div>
       <p style="margin-top:8px">這是 Liang 與他的 AI 夥伴 Sera 正在做的 AI 陪伴精靈專案。填完約 8–12 分鐘，你會生成一隻屬於你的精靈。</p>
-      <p style="margin-top:8px"><strong>你的答案只會傳給 Liang</strong>，用來確認這個測驗準不準、也更了解你；不會公開在群組，其他測試者也看不到。敏感題目可以跳過，之後也可以要求 Liang 刪除你的答案。Liang 可能請 Sera 協助整理去識別化的整體結論。</p>
+      <p style="margin-top:8px"><strong>你的答案只會傳給 Liang</strong>，用來確認這個測驗準不準、也更了解你；不會公開在群組，其他測試者也看不到。生成精靈時，判讀文字由 AI 模型協助撰寫：你的答案會經加密傳輸到模型服務商（Groq）即時生成判讀，該服務商承諾不將資料用於訓練。敏感題目可以跳過，之後也可以要求 Liang 刪除你的答案。Liang 可能請 Sera 協助整理去識別化的整體結論。</p>
     </div>
     <div class="path">
       <div><strong>01 夢想</strong><span>想成為什麼樣的人</span></div>
@@ -581,6 +581,12 @@
       <div class="spirit-question" id="spiritQuestion"></div>
     </div>
 
+
+    <div class="security" id="skinEntry">
+      <h3>下一步：為你的精靈製作外觀</h3>
+      <p>精靈的靈魂誕生了。接下來，你可以上傳一張喜歡的圖片、描述想要的樣子，為它製作皮膚與聲音方向。</p>
+      <div class="nav"><span></span><a class="btn" href="skin.html" id="skinLink">開始製作精靈外觀</a></div>
+    </div>
 
     <div class="security" id="testerFeedback">
       <h3>最後，告訴 Liang 準不準</h3>
@@ -1364,7 +1370,7 @@ function renderProfile(profile){
   `).join("")+((analysis.help_actions||[]).length?`
     <article class="analysis-item"><div class="label">精靈會這樣陪你</div><ul>${analysis.help_actions.map(action=>`<li>${escapeHtml(action)}</li>`).join("")}</ul></article>`:"");
   $("#spiritQuestion").textContent=analysis.spirit_question?`精靈想問你：${analysis.spirit_question}`:"";
-  $("#result").style.display="block";
+  $("#result").style.display="block"; try{localStorage.setItem("spirit-profile",JSON.stringify(profile))}catch(e){}
   requestAnimationFrame(()=>startSphere(profile));
 }
 function saveMeta(profile){

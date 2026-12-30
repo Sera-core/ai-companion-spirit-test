@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 陪伴精靈｜精靈皮膚工作室</title>
+<style>
+  :root{--bg:#061018;--panel:rgba(9,27,38,.88);--panel2:rgba(255,255,255,.045);--line:rgba(190,255,230,.16);
+    --text:#f5f7f2;--muted:#b8c6c1;--mint:#7dffcb;--cyan:#55dfff;--pink:#ff8fb8;--gold:#ffc978;--violet:#c4b8ea;
+    --shadow:0 28px 70px rgba(0,0,0,.34)}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--text);font-family:Inter,system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;
+    background:linear-gradient(180deg,#07131d,#050d14);min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}
+  .hero{padding:clamp(26px,5vw,46px);border:1px solid var(--line);border-radius:32px;
+    background:linear-gradient(125deg,rgba(9,27,38,.94),rgba(9,27,38,.76) 58%,rgba(58,40,24,.55));box-shadow:var(--shadow)}
+  .eyebrow{letter-spacing:.28em;font-size:12px;font-weight:900;color:#9fe8d8}
+  h1{margin:12px 0 0;font-size:clamp(30px,5vw,48px);line-height:1.15}
+  h1 .flow{background:linear-gradient(92deg,#fff,#b9ffe2 32%,#8feaff 56%,#ffc2d6 78%,#ffd79a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{max-width:780px;margin:16px 0 0;color:#dbe7df;font-size:16px;line-height:1.85}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{padding:clamp(20px,3.5vw,32px);border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:var(--shadow)}
+  .card h2{margin:0 0 6px;font-size:20px}
+  .hint{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 16px}
+  label.f{display:block;margin:16px 0 8px;font-weight:850;font-size:14.5px}
+  textarea,input[type=text],select{width:100%;padding:13px 15px;border-radius:16px;border:1px solid rgba(190,255,230,.18);
+    background:rgba(3,12,19,.66);color:var(--text);font:inherit;outline:none}
+  textarea{min-height:92px;resize:vertical;line-height:1.7}
+  select option{background:#0b2230}
+  .drop{border:1.5px dashed rgba(125,255,203,.4);border-radius:20px;padding:26px 18px;text-align:center;cursor:pointer;
+    background:rgba(125,255,203,.04);transition:.2s}
+  .drop:hover,.drop.over{border-color:var(--mint);background:rgba(125,255,203,.1)}
+  .drop img{max-width:100%;max-height:260px;border-radius:16px;display:none;margin:0 auto}
+  .drop .ph{color:var(--muted);line-height:1.8;font-size:14.5px}
+  .privacy{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,201,120,.07);
+    border:1px solid rgba(255,201,120,.25);color:#ffe7bd;font-size:13px;line-height:1.7}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{padding:8px 14px;border-radius:999px;border:1px solid rgba(190,255,230,.28);background:var(--panel2);
+    color:var(--text);font-size:13.5px;font-weight:850;cursor:pointer;user-select:none;transition:.15s}
+  .chip.on{border-color:rgba(255,201,120,.8);background:linear-gradient(145deg,rgba(255,201,120,.18),rgba(125,255,203,.12));color:#fff3d9}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.row{grid-template-columns:1fr}}
+  button{border:0;border-radius:999px;padding:15px 26px;font:inherit;font-weight:950;cursor:pointer;color:#062019;
+    background:linear-gradient(100deg,var(--mint),#8feaff 50%,#ffd79a);box-shadow:0 15px 36px rgba(125,255,203,.18)}
+  button.secondary{color:var(--text);background:rgba(255,255,255,.07);border:1px solid rgba(190,255,230,.22);box-shadow:none}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+  canvas#stage{width:100%;aspect-ratio:4/5;border-radius:24px;border:1px solid rgba(143,234,255,.22);
+    background:radial-gradient(circle at 50% 42%,rgba(125,255,203,.12),rgba(30,110,160,.14) 45%,rgba(3,14,24,.8) 80%)}
+  .summary{margin-top:18px;padding:18px;border-left:3px solid var(--gold);border-radius:0 18px 18px 0;
+    background:rgba(255,201,120,.07);line-height:1.9;font-size:15px;color:#f3ecdc;white-space:pre-line}
+  .status{min-height:22px;color:#d9fff0;font-size:14px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="eyebrow">SPIRIT SKIN STUDIO</div>
+    <h1>精靈<span class="flow">皮膚工作室</span></h1>
+    <p class="lead">初始靈魂已經誕生。現在，讓精靈依自己的個性、你給的參考圖與你的敘述，長出屬於它的外貌與聲音方向——不是你捏的臉，是它自己選擇的樣子。</p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. 參考圖</h2>
+      <p class="hint">可以是網路找的概念圖、動物、家人照片，或任何你想讓精靈參考的畫面。</p>
+      <div class="drop" id="drop">
+        <img id="preview" alt="參考圖預覽">
+        <div class="ph" id="dropText">點此選擇圖片，或把圖片拖進來<br>支援 JPG / PNG / WebP</div>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="privacy">隱私說明：圖片只留在你的瀏覽器裡處理，不會上傳、不會傳送到任何伺服器。關閉頁面即消失。</div>
+
+      <h2 style="margin-top:28px">2. 精靈的靈魂</h2>
+      <label class="f" for="spiritName">精靈名字</label>
+      <input type="text" id="spiritName" placeholder="例如：Sera">
+      <label class="f" for="presence">存在形式</label>
+      <select id="presence">
+        <option>穩定守護者</option><option>溫柔夥伴</option><option>理性軍師</option>
+        <option>堅定教練</option><option>活潑朋友</option><option>安靜陪伴者</option>
+      </select>
+      <label class="f">核心特質（可多選）</label>
+      <div class="chips" id="traits"></div>
+      <label class="f" for="firstWords">精靈的第一句話</label>
+      <input type="text" id="firstWords" placeholder="例如：我先記住你的夢想，之後陪你走在路上。">
+    </section>
+
+    <section class="card">
+      <h2>3. 你的敘述</h2>
+      <p class="hint">用言語描述你希望精靈呈現的外貌與聲音，精靈會依此與個性生成皮膚。</p>
+      <label class="f" for="desc">外貌／聲音敘述</label>
+      <textarea id="desc" placeholder="例如：傍晚海邊的顏色，長髮帶一點星光，眼睛溫暖安靜；聲音成熟溫柔，說話不急。"></textarea>
+
+      <h2 style="margin-top:26px">4. 風格與聲音</h2>
+      <label class="f">皮膚風格</label>
+      <div class="chips" id="styles"></div>
+      <div class="row">
+        <div>
+          <label class="f" for="palette">色調</label>
+          <select id="palette">
+            <option value="dusk">傍晚海邊</option><option value="mint">薄荷晨光</option>
+            <option value="sakura">櫻粉霓虹</option><option value="star">深夜星空</option>
+            <option value="gold">暖金午後</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" for="mood">氛圍</label>
+          <select id="mood">
+            <option>溫柔安定</option><option>活潑明亮</option><option>神秘夢幻</option>
+            <option>沉穩可靠</option><option>自由探索</option>
+          </select>
+        </div>
+      </div>
+      <label class="f" for="voice">聲音方向</label>
+      <select id="voice">
+        <option>溫柔成熟</option><option>活潑</option><option>沉穩</option><option>安靜</option>
+      </select>
+
+      <div class="actions">
+        <button id="generate">生成皮膚</button>
+        <button class="secondary" id="download" disabled>下載預覽 PNG</button>
+      </div>
+      <div class="status" id="status"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:22px">
+    <h2>皮膚預覽</h2>
+    <p class="hint">原型以瀏覽器即時風格化呈現；正式版將由更強的生成模型依靈魂、參考圖與敘述生成。</p>
+    <canvas id="stage" width="800" height="1000"></canvas>
+    <div class="summary" id="summary">填好左邊與上方設定，按「生成皮膚」，精靈就會在這裡具現化。</div>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const TRAITS=['溫柔','沉穩','守護','理性','好奇','堅定','創造','學習','安靜','活潑','幽默','勇敢'];
+const TRAIT_COLORS={'溫柔':'#ff8fb8','沉穩':'#8fd8f2','守護':'#ffc978','理性':'#a8c8ea','好奇':'#7dffcb','堅定':'#f2b8a0','創造':'#c4b8ea','學習':'#9be8dd','安靜':'#b8c6e8','活潑':'#ffd79a','幽默':'#ffb8d8','勇敢':'#ff9a8a'};
+const STYLES=['2D動漫','3D','像素','水彩','抽象光流'];
+const PALETTES={dusk:['#16283d','#7dffcb','#55dfff','#ff8fb8','#ffc978'],mint:['#0d2b26','#7dffcb','#b9ffe2','#8feaff','#ffe7bd'],
+  sakura:['#2b1630','#ff8fb8','#ffc2d6','#c4b8ea','#55dfff'],star:['#0a1026','#c4b8ea','#8fd8f2','#fff3d9','#7dffcb'],
+  gold:['#2b1d0d','#ffc978','#ffd79a','#ff8fb8','#7dffcb']};
+let img=null,style='2D動漫';
+const selectedTraits=new Set(['溫柔','沉穩','守護']);
+
+TRAITS.forEach(t=>{const c=document.createElement('span');c.className='chip'+(selectedTraits.has(t)?' on':'');c.textContent=t;
+  c.onclick=()=>{selectedTraits.has(t)?selectedTraits.delete(t):selectedTraits.add(t);c.classList.toggle('on')};$('traits').appendChild(c)});
+STYLES.forEach(s=>{const c=document.createElement('span');c.className='chip'+(s===style?' on':'');c.textContent=s;
+  c.onclick=()=>{style=s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x.textContent===s))};$('styles').appendChild(c)});
+
+const drop=$('drop'),file=$('file');
+drop.onclick=()=>file.click();
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)loadFile(f)});
+file.onchange=()=>{if(file.files[0])loadFile(file.files[0])};
+function loadFile(f){
+  if(!f.type.startsWith('image/')){$('status').textContent='請選擇圖片檔案。';return}
+  const url=URL.createObjectURL(f);const im=new Image();
+  im.onload=()=>{img=im;$('preview').src=url;$('preview').style.display='block';$('dropText').style.display='none';
+    $('status').textContent='參考圖已載入（僅在本機）。按「生成皮膚」具現化。'};
+  im.src=url;
+}
+
+function coverDraw(ctx,im,x,y,w,h){
+  const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;
+  ctx.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+}
+function stylize(ctx,x,y,w,h){
+  // draw uploaded image into offscreen, apply per-style treatment, then composite
+  const off=document.createElement('canvas');off.width=w;off.height=h;const o=off.getContext('2d');
+  if(style==='像素'){
+    const px=90,py=Math.round(px*h/w);const t=document.createElement('canvas');t.width=px;t.height=py;
+    coverDraw(t.getContext('2d'),img,0,0,px,py);
+    o.imageSmoothingEnabled=false;o.drawImage(t,0,0,w,h);
+  }else{
+    const filters={'2D動漫':'saturate(1.45) contrast(1.18) brightness(1.05)','3D':'saturate(1.15) contrast(1.08) brightness(1.1)',
+      '水彩':'saturate(.82) contrast(.92) brightness(1.12)','抽象光流':'saturate(1.3) contrast(1.05) brightness(1.08) blur(1px)'};
+    o.filter=filters[style]||'none';coverDraw(o,img,0,0,w,h);o.filter='none';
+    if(style==='2D動漫'){ // posterize-ish
+      const d=o.getImageData(0,0,w,h),a=d.data,steps=7;
+      for(let i=0;i<a.length;i+=4)for(let k=0;k<3;k++)a[i+k]=Math.round(a[i+k]/255*steps)/steps*255;
+      o.putImageData(d,0,0);
+    }
+    if(style==='水彩'){o.globalAlpha=.18;o.fillStyle='#fff8ec';o.fillRect(0,0,w,h);o.globalAlpha=1}
+  }
+  ctx.save();roundRect(ctx,x,y,w,h,36);ctx.clip();ctx.drawImage(off,x,y);
+  if(style==='抽象光流'){ctx.globalCompositeOperation='screen';
+    const g=ctx.createRadialGradient(x+w/2,y+h*0.42,40,x+w/2,y+h*0.42,w*0.75);
+    g.addColorStop(0,'rgba(180,255,235,.5)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+    ctx.globalCompositeOperation='source-over'}
+  if(style==='3D'){const g=ctx.createLinearGradient(x,y,x,y+h);
+    g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(.45,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.28)');
+    ctx.fillStyle=g;ctx.fillRect(x,y,w,h)}
+  ctx.restore();
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+
+function drawAbstract(ctx,cx,cy,R,colors,traits){
+  const core=ctx.createRadialGradient(cx,cy,0,cx,cy,R*0.5);
+  core.addColorStop(0,'rgba(255,255,255,.95)');core.addColorStop(.35,colors[1]+'cc');core.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=core;ctx.beginPath();ctx.arc(cx,cy,R*0.5,0,7);ctx.fill();
+  traits.forEach((t,i)=>{
+    const col=TRAIT_COLORS[t]||colors[1+i%4],a0=i/traits.length*Math.PI*2;
+    ctx.strokeStyle=col;ctx.globalAlpha=.75;ctx.lineWidth=3;ctx.shadowColor=col;ctx.shadowBlur=14;
+    ctx.beginPath();
+    for(let s=0;s<=60;s++){const p=s/60,a=a0+p*2.4,r=R*(0.18+p*0.85);
+      const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r*0.92;p===0?ctx.moveTo(px,py):ctx.lineTo(px,py)}
+    ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
+    const ea=a0+2.4,ex=cx+Math.cos(ea)*R*1.03,ey=cy+Math.sin(ea)*R*0.95;
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(ex,ey,7,0,7);ctx.fill();
+    ctx.font='700 21px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(t,ex,ey-16);
+  });
+  for(let i=0;i<130;i++){const a=Math.random()*7,r=R*(0.3+Math.random()*1.15);
+    ctx.fillStyle=colors[1+i%4];ctx.globalAlpha=.25+Math.random()*.6;
+    ctx.beginPath();ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r*0.92,Math.random()*2.4+.6,0,7);ctx.fill()}
+  ctx.globalAlpha=1;
+}
+function ribbons(ctx,W,H,colors,traits){
+  traits.slice(0,6).forEach((t,i)=>{
+    const col=TRAIT_COLORS[t]||colors[1+i%4];
+    ctx.strokeStyle=col;ctx.globalAlpha=.5;ctx.lineWidth=2.5;ctx.shadowColor=col;ctx.shadowBlur=12;
+    ctx.beginPath();
+    for(let s=0;s<=80;s++){const p=s/80,x=40+p*(W-80),
+      y=H-190+Math.sin(p*Math.PI*2+i*1.3)*36-i*13;p===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
+    ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
+  });
+  for(let i=0;i<90;i++){ctx.fillStyle=colors[1+i%4];ctx.globalAlpha=.2+Math.random()*.55;
+    ctx.beginPath();ctx.arc(Math.random()*W,Math.random()*H,Math.random()*2.2+.5,0,7);ctx.fill()}
+  ctx.globalAlpha=1;
+}
+function wrapText(ctx,text,x,y,maxW,lh,maxLines){
+  const chars=[...text];let line='',lines=0;
+  for(const ch of chars){if(ctx.measureText(line+ch).width>maxW){ctx.fillText(line,x,y);y+=lh;line='';if(++lines>=maxLines-1)break}
+    line+=ch}
+  if(line&&lines<maxLines)ctx.fillText(line,x,y);return y;
+}
+
+$('generate').onclick=()=>{
+  const cv=$('stage'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const colors=PALETTES[$('palette').value],traits=[...selectedTraits];
+  const name=$('spiritName').value.trim()||'尚未命名的小精靈';
+  const presence=$('presence').value,voice=$('voice').value,mood=$('mood').value;
+  const first=$('firstWords').value.trim(),desc=$('desc').value.trim();
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,colors[0]);bg.addColorStop(1,'#040b12');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  if(img&&style!=='抽象光流'){stylize(ctx,70,60,W-140,H-330)}
+  else if(img){stylize(ctx,70,60,W-140,H-330);drawAbstract(ctx,W/2,(H-270)/2,190,colors,traits)}
+  else{drawAbstract(ctx,W/2,(H-270)/2+10,240,colors,traits.length?traits:['溫柔'])}
+  ribbons(ctx,W,H,colors,traits.length?traits:['溫柔','沉穩']);
+  ctx.textAlign='center';ctx.fillStyle='#f5f7f2';
+  ctx.font='900 44px "Noto Sans TC",sans-serif';ctx.fillText(name,W/2,H-128);
+  ctx.font='700 22px "Noto Sans TC",sans-serif';ctx.fillStyle='#b9ffe2';
+  ctx.fillText(presence+(traits.length?'｜'+traits.join('・'):''),W/2,H-92);
+  if(first){ctx.font='400 21px "Noto Sans TC",sans-serif';ctx.fillStyle='#ffe7bd';
+    wrapText(ctx,'「'+first+'」',W/2,H-52,W-160,30,2)}
+  $('summary').textContent=
+    `精靈：${name}（${presence}）\n特質：${traits.join('、')||'未選'}｜風格：${style}｜色調：${$('palette').selectedOptions[0].text}｜氛圍：${mood}\n聲音方向：${voice}`+
+    (desc?`\n你的敘述：${desc}`:'')+
+    `\n${img?'已依參考圖風格化生成（圖片僅在本機處理）。':'未上傳參考圖，已依特質生成抽象光流形態。'}`;
+  $('download').disabled=false;
+  $('status').textContent='皮膚已生成。這是原型預覽，正式版將由生成模型完成。';
+};
+$('download').onclick=()=>{
+  const a=document.createElement('a');a.download='spirit-skin.png';a.href=$('stage').toDataURL('image/png');a.click();
+};
+</script>
+<script>
+// 從測驗頁帶入精靈靈魂（名字/存在形式/特質/第一句話）
+try{const prof=JSON.parse(localStorage.getItem('spirit-profile')||'null');
+if(prof&&prof.spirit){const sp=prof.spirit;
+if(sp.name)document.getElementById('spiritName').value=sp.name;
+const pres=document.getElementById('presence');
+[...pres.options].forEach(o=>{if(sp.presence&&o.text.includes(sp.presence))pres.value=o.value});
+const fw=(prof.integration&&prof.integration.first_words)||sp.first_words; if(fw)document.getElementById('firstWords').value=fw;
+if(Array.isArray(sp.traits)){const names=sp.traits.map(t=>t.name||t);document.querySelectorAll('#traits .chip,#traits button,#traits label').forEach(el=>{if(names.some(n=>el.textContent.includes(n)))el.classList.add('on')});}
+document.getElementById('summary').textContent='已帶入你的精靈靈魂：'+(sp.name||'尚未命名')+'。上傳參考圖、描述外觀，就能為它製作皮膚。';
+}}catch(e){}
+</script>
+</body>
+</html>
