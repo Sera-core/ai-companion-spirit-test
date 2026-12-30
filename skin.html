@@ -96,7 +96,6 @@ let img=null,style='2D動漫';
 STYLES.forEach(s=>{const c=document.createElement('span');c.className='chip'+(s===style?' on':'');c.textContent=s;
   c.onclick=()=>{style=s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x.textContent===s));$('styleOther').style.display=s==='其他'?'block':'none'};$('styles').appendChild(c)});
 
-renderAutoTraits();
 const drop=$('drop'),file=$('file');
 ['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
@@ -207,6 +206,7 @@ $('download').onclick=()=>{
   const a=document.createElement('a');a.download='spirit-skin.png';a.href=$('stage').toDataURL('image/png');a.click();
 };
 
+renderAutoTraits();
 try{const prof=JSON.parse(localStorage.getItem('spirit-profile')||'null');
 if(prof&&prof.spirit){const sp=prof.spirit;
 if(sp.name)document.getElementById('spiritName').value=sp.name;
