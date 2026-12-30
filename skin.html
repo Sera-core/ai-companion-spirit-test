@@ -126,7 +126,7 @@
 
   <section class="card" style="margin-top:22px">
     <h2>皮膚預覽</h2>
-    <p class="hint">原型以瀏覽器即時風格化呈現；正式版將由更強的生成模型依靈魂、參考圖與敘述生成。</p>
+    <p class="hint">由生成模型依靈魂特質、你的敘述與風格生成；參考圖僅在本機預覽，不上傳。生成圖為 Live2D 分層的正面原圖。</p>
     <canvas id="stage" width="800" height="1000"></canvas>
     <div class="summary" id="summary">填好左邊與上方設定，按「生成皮膚」，精靈就會在這裡具現化。</div>
   </section>
@@ -237,30 +237,36 @@ function wrapText(ctx,text,x,y,maxW,lh,maxLines){
   if(line&&lines<maxLines)ctx.fillText(line,x,y);return y;
 }
 
-$('generate').onclick=()=>{
+$('generate').onclick=async()=>{
   const cv=$('stage'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
-  const colors=PALETTES[$('palette').value],traits=[...selectedTraits];
+  const traits=[...selectedTraits];
   const name=$('spiritName').value.trim()||'尚未命名的小精靈';
   const presence=$('presence').value,voice=$('voice').value,mood=$('mood').value;
   const first=$('firstWords').value.trim(),desc=$('desc').value.trim();
-  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,colors[0]);bg.addColorStop(1,'#040b12');
-  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  if(img&&style!=='抽象光流'){stylize(ctx,70,60,W-140,H-330)}
-  else if(img){stylize(ctx,70,60,W-140,H-330);drawAbstract(ctx,W/2,(H-270)/2,190,colors,traits)}
-  else{drawAbstract(ctx,W/2,(H-270)/2+10,240,colors,traits.length?traits:['溫柔'])}
-  ribbons(ctx,W,H,colors,traits.length?traits:['溫柔','沉穩']);
-  ctx.textAlign='center';ctx.fillStyle='#f5f7f2';
-  ctx.font='900 44px "Noto Sans TC",sans-serif';ctx.fillText(name,W/2,H-128);
-  ctx.font='700 22px "Noto Sans TC",sans-serif';ctx.fillStyle='#b9ffe2';
-  ctx.fillText(presence+(traits.length?'｜'+traits.join('・'):''),W/2,H-92);
-  if(first){ctx.font='400 21px "Noto Sans TC",sans-serif';ctx.fillStyle='#ffe7bd';
-    wrapText(ctx,'「'+first+'」',W/2,H-52,W-160,30,2)}
-  $('summary').textContent=
-    `精靈：${name}（${presence}）\n特質：${traits.join('、')||'未選'}｜風格：${style}｜色調：${$('palette').selectedOptions[0].text}｜氛圍：${mood}\n聲音方向：${voice}`+
-    (desc?`\n你的敘述：${desc}`:'')+
-    `\n${img?'已依參考圖風格化生成（圖片僅在本機處理）。':'未上傳參考圖，已依特質生成抽象光流形態。'}`;
-  $('download').disabled=false;
-  $('status').textContent='皮膚已生成。這是原型預覽，正式版將由生成模型完成。';
+  const paletteText=$('palette').selectedOptions[0].text;
+  $('status').textContent='精靈正在具現化…生成模型繪製中，約需十秒。';
+  $('generate').disabled=true;
+  const prompt=`Japanese anime illustration, high detail, atmospheric story-like quality, front-facing upper body character portrait suitable for Live2D layering, clean lineart, detailed hair strands, bright eyes. Spirit companion character, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}, style: ${style}. User description: ${desc||'elegant spirit girl by the seaside at dusk, starry sky'}. Original character, not copying any existing character.`;
+  try{
+    const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+    const d=await r.json();
+    if(!d.image)throw new Error("no image");
+    const im=new Image();
+    await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src="data:image/jpeg;base64,"+d.image});
+    ctx.fillStyle="#040b12";ctx.fillRect(0,0,W,H);
+    ctx.drawImage(im,0,0,W,H-180);
+    ctx.textAlign="center";ctx.fillStyle="#f5f7f2";
+    ctx.font='900 44px "Noto Sans TC",sans-serif';ctx.fillText(name,W/2,H-110);
+    ctx.font='700 22px "Noto Sans TC",sans-serif';ctx.fillStyle="#b9ffe2";
+    ctx.fillText(presence+(traits.length?"｜"+traits.join("・"):""),W/2,H-74);
+    if(first){ctx.font='400 21px "Noto Sans TC",sans-serif';ctx.fillStyle="#ffe7bd";wrapText(ctx,"「"+first+"」",W/2,H-40,W-160,30,2)}
+    $('summary').textContent=`精靈：${name}（${presence}）\n特質：${traits.join("、")||"未選"}｜風格：${style}｜色調：${paletteText}｜氛圍：${mood}\n聲音方向：${voice}`+(desc?`\n你的敘述：${desc}`:"")+`\n已由生成模型具現化。此圖為 Live2D 分層原圖，下一步拆層綁定。`;
+    $('download').disabled=false;
+    $('status').textContent="皮膚生成完成。這是真生成，不是風格化預覽。";
+  }catch(e){
+    $('status').textContent="生成失敗（額度或網路），請稍後再試。";
+  }
+  $('generate').disabled=false;
 };
 $('download').onclick=()=>{
   const a=document.createElement('a');a.download='spirit-skin.png';a.href=$('stage').toDataURL('image/png');a.click();
