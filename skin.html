@@ -159,13 +159,6 @@ function loadFile(f){
   reader.readAsDataURL(f);
 }
 
-function wrapText(ctx,text,x,y,maxW,lh,maxLines){
-  const chars=[...text];let line='',lines=0;
-  for(const ch of chars){if(ctx.measureText(line+ch).width>maxW){ctx.fillText(line,x,y);y+=lh;line='';if(++lines>=maxLines-1)break}
-    line+=ch}
-  if(line&&lines<maxLines)ctx.fillText(line,x,y);return y;
-}
-
 const PRESENCE_AUTO={'穩定守護者':'沉穩','溫柔夥伴':'幽默','理性軍師':'好奇','堅定教練':'勇敢','活潑朋友':'創造','安靜陪伴者':'學習'};
 let autoTraits=['溫柔','沉穩','守護'], firstWordsAuto='';
 function renderAutoTraits(){
@@ -343,21 +336,18 @@ $('generate').onclick=async()=>{
   const qualityEn=style==='像素'
     ?'highly detailed pixel clusters, expressive readable face within the pixel grid, rich costume details translated into deliberate pixel shapes'
     :'masterpiece quality, ultra-detailed, sharp focus, rich textures, beautiful atmospheric lighting';
-  const avoidEn='Avoid: low quality, blurry, muddy details, deformed anatomy, extra fingers, missing fingers, distorted face, cropped head, cropped face, extreme close-up, cut-off body, watermark, text.';
-  const prompt=`${styleEn}. ${qualityEn}. ${compositionEn}. ${FORM_EN[form]}. Spirit companion, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}. Appearance requirements (must follow exactly): ${descEn||defaultDesc}.${refEn} Original design, not copying any existing character. ${avoidEn}`;
+  const noTextEn='Pure artwork of the subject and background only: no text, no letters, no words, no numbers, no watermark, no signature, no caption, no logo, no typography anywhere in the image.';
+  const avoidEn='Avoid: low quality, blurry, muddy details, deformed anatomy, extra fingers, missing fingers, distorted face, cropped head, cropped face, extreme close-up, cut-off body, text, letters, words, numbers, watermark, signature, caption, logo, typography.';
+  const prompt=`${noTextEn} ${styleEn}. ${qualityEn}. ${compositionEn}. ${FORM_EN[form]}. Spirit companion, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}. Appearance requirements (must follow exactly): ${descEn||defaultDesc}.${refEn} Original design, not copying any existing character. ${avoidEn}`;
   try{
     const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt.slice(0,1450)})});
     const d=await r.json();
     if(!d.image)throw new Error("no image");
     const im=new Image();
     await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src="data:image/jpeg;base64,"+d.image});
-    ctx.fillStyle="#040b12";ctx.fillRect(0,0,W,H);
-    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(im,0,0,W,H-270);
-    ctx.textAlign="center";ctx.fillStyle="#f5f7f2";
-    ctx.font='900 66px "Noto Sans TC",sans-serif';ctx.fillText(name,W/2,H-165);
-    ctx.font='700 33px "Noto Sans TC",sans-serif';ctx.fillStyle="#b9ffe2";
-    ctx.fillText(presence+(traits.length?"｜"+traits.join("・"):""),W/2,H-111);
-    if(first){ctx.font='400 32px "Noto Sans TC",sans-serif';ctx.fillStyle="#ffe7bd";wrapText(ctx,"「"+first+"」",W/2,H-60,W-240,45,2)}
+    cv.width=im.naturalWidth||W;cv.height=im.naturalHeight||H;
+    cv.style.aspectRatio=cv.width+'/'+cv.height;
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(im,0,0,cv.width,cv.height);
     $('summary').textContent=`精靈：${name}（${presence}｜${form}）\n特質：${traits.join("、")||"未選"}｜風格：${style}｜色調：${paletteText}｜氛圍：${mood}\n聲音方向：${voice}`+(voiceRef?`（已讀取聲音參考：${voiceRef.pitchHz?voiceRef.pitchHz+' Hz':'音高未定'}）`:'')+(desc?`\n你的敘述：${desc}`:"")+`\n已由生成模型具現化。此圖為 Live2D 分層原圖，下一步拆層綁定。`;
     $('download').disabled=false;
     $('status').textContent="皮膚生成完成。這是真生成，不是風格化預覽。";
