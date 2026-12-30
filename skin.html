@@ -24,7 +24,7 @@
         <input type="file" id="file" accept="image/*" aria-label="選擇參考圖">
       </div>
       <div class="privacy" id="refInfo" style="display:none"></div>
-      <div class="privacy">隱私說明：圖片只留在你的瀏覽器裡處理，不會上傳。系統只在本機擷取主色與明暗，轉成顏色文字加入生成提示；完整風格讀取是下一步。關閉頁面即消失。</div>
+      <div class="privacy">隱私說明：按「生成皮膚」時，參考圖會先在你的瀏覽器縮小，再經加密傳輸即時讀取風格（主體、畫風、顏色、氛圍），讀完不儲存、不用於訓練，關閉頁面即消失。敏感照片（例如家人照片）可以不上傳——不放參考圖也能生成，或改放概念圖、動物圖。</div>
 
       <h2 style="margin-top:28px">2. 精靈的靈魂</h2>
       <label class="f" for="spiritName">精靈名字</label>
@@ -88,7 +88,7 @@
 
   <section class="card" style="margin-top:22px">
     <h2>皮膚預覽</h2>
-    <p class="hint">由生成模型依靈魂特質、你的敘述與風格生成。目前參考圖以主色、明暗氛圍與你選的精靈形態影響生成，完整風格讀取是下一步。生成圖為 Live2D 分層的正面原圖。</p>
+    <p class="hint">由生成模型依靈魂特質、你的敘述與風格生成。有參考圖時，生成前會即時讀取它的主體、畫風與顏色，讓皮膚風格接近參考、主體形態跟隨參考；讀取失敗會自動退回主色模式。生成圖為 Live2D 分層的正面原圖。</p>
     <canvas id="stage" width="1200" height="1500"></canvas>
     <div class="summary" id="summary">填好左邊與上方設定，按「生成皮膚」，精靈就會在這裡具現化。</div>
   </section>
@@ -97,7 +97,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const STYLES=['2D動漫','3D','像素','水彩','抽象光流','其他'];
-let img=null,style='2D動漫',refPalette=null;
+let img=null,style='2D動漫',refPalette=null,refVisionCache=null;
 
 STYLES.forEach(s=>{const c=document.createElement('span');c.className='chip'+(s===style?' on':'');c.textContent=s;
   c.onclick=()=>{style=s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x.textContent===s));$('styleOther').style.display=s==='其他'?'block':'none'};$('styles').appendChild(c)});
@@ -143,8 +143,8 @@ function loadFile(f){
   const reader=new FileReader();
   reader.onload=()=>{
     const im=new Image();
-    im.onload=()=>{img=im;refPalette=extractPalette(im);if(refPalette){const ri=$('refInfo');ri.style.display='block';ri.textContent='已在本機讀取參考圖主色：'+refPalette.colors.join('、')+'，生成時會以這些顏色與明暗氛圍接近參考圖。'}$('preview').src=reader.result;$('preview').style.display='block';$('dropText').style.display='none';
-      $('status').textContent='參考圖已載入（僅在本機）。按「生成皮膚」具現化。'};
+    im.onload=()=>{img=im;refVisionCache=null;refPalette=extractPalette(im);if(refPalette){const ri=$('refInfo');ri.style.display='block';ri.textContent='已在本機讀取參考圖主色：'+refPalette.colors.join('、')+'，生成時會即時讀取參考圖風格，並以這些顏色接近參考圖。'}$('preview').src=reader.result;$('preview').style.display='block';$('dropText').style.display='none';
+      $('status').textContent='參考圖已載入。按「生成皮膚」時會即時讀取風格（不儲存）。'};
     im.onerror=()=>{$('status').textContent='這張圖片讀不進來，請換一張 JPG / PNG / WebP。'};
     im.src=reader.result;
   };
@@ -184,6 +184,24 @@ async function translateDesc(desc){
   }catch(e){}
   return local;
 }
+async function readReferenceStyle(){
+  if(!img)return '';
+  if(refVisionCache!==null)return refVisionCache;
+  try{
+    const max=768,scale=Math.min(1,max/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));
+    c.height=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const b64=c.toDataURL('image/jpeg',0.82).split(',')[1];
+    const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
+    const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev/vision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:b64}),signal:ctl.signal});
+    clearTimeout(timer);
+    const d=await r.json();const t=(d.text||'').trim();
+    refVisionCache=t;
+    return t;
+  }catch(e){refVisionCache='';return ''}
+}
 
 [['palette','paletteOther'],['mood','moodOther'],['voice','voiceOther']].forEach(([sel,inp])=>{
   const el=$(sel); const sync=()=>{$(inp).style.display=el.value==='其他'||el.value==='other'?'block':'none'};
@@ -215,6 +233,9 @@ $('generate').onclick=async()=>{
   $('status').textContent='精靈正在具現化…生成模型繪製中，約需十秒。';
   $('generate').disabled=true;
   const descEn=await translateDesc(desc);
+  let refVision='';
+  if(img){$('status').textContent='正在讀取參考圖的風格…';refVision=await readReferenceStyle();
+    $('status').textContent=refVision?'已讀懂參考圖風格，精靈正在具現化…':'參考圖風格讀取失敗，改用主色模式生成…';}
   const form=$('form').value;
   const FORM_EN={
     '人形':'MANDATORY FORM: a humanoid spirit character with a human-like face and body, front-facing upper body portrait suitable for Live2D layering',
@@ -223,10 +244,11 @@ $('generate').onclick=async()=>{
     '抽象光流':'MANDATORY FORM: an abstract flowing-light spirit made of glowing particles and light ribbons, STRICTLY NO human, NO animal, NO face, NO body'
   };
   const defaultDesc={'人形':'elegant spirit character by the seaside at dusk, starry sky','動物':'a gentle animal spirit companion by the seaside at dusk, starry sky','精靈生物':'a small magical spirit creature with glowing markings by the seaside at dusk','抽象光流':'a luminous abstract spirit of flowing light and particles over the sea at dusk'}[form];
-  const refEn=refPalette?` Reference-image influence (must follow): dominant colors are ${refPalette.colors.join(', ')}; ${refPalette.moodEn}. Make the color palette, lighting and overall atmosphere closely inspired by the reference image.`:'';
+  const refEn=(refVision?` Reference image description (match its subject form, art style, colors, mood and composition closely; create an original spirit inspired by it, do not copy any real person): ${refVision.slice(0,600)}`:'')
+    +(refPalette?` Reference-image colors (must follow): dominant colors are ${refPalette.colors.join(', ')}; ${refPalette.moodEn}. Make the color palette, lighting and overall atmosphere closely inspired by the reference image.`:'');
   const prompt=`Japanese anime illustration, high detail, atmospheric story-like quality, clean lineart. ${FORM_EN[form]}. Spirit companion, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}, style: ${style==='其他'?($('styleOther').value.trim()||'2D動漫'):style}. Appearance requirements (must follow exactly): ${descEn||defaultDesc}.${refEn} Original design, not copying any existing character.`;
   try{
-    const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+    const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt.slice(0,1450)})});
     const d=await r.json();
     if(!d.image)throw new Error("no image");
     const im=new Image();
