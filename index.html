@@ -286,7 +286,10 @@ body{background:linear-gradient(rgba(10,22,38,.82),rgba(10,22,38,.94)),url(data:
 h1,h2,h3{font-family:"Noto Serif TC",serif!important;background:none!important;-webkit-text-fill-color:#f5efe2!important;color:#f5efe2!important}
 .btn,button.primary{background:#ffc978!important;color:#231603!important;border:none!important}
 .chip.on,.chip.selected{border-color:#ffc978!important;color:#ffe7bd!important;background:rgba(255,201,120,.14)!important}
-.analysis-grid{display:block!important;max-width:720px;margin:0 auto}
+#analysisGrid{display:block!important;grid-template-columns:none!important;max-width:720px;margin:0 auto}
+#summaryCards{display:block!important;max-width:720px;margin:18px auto}
+#summaryCards .card{background:transparent!important;border:none!important;border-left:2px solid rgba(255,201,120,.35)!important;border-radius:0!important;margin:10px 0;padding:4px 18px!important;box-shadow:none!important}
+@media(max-width:640px){.analysis-item p{font-size:16px;line-height:1.9}h1{font-size:34px!important}}
 .analysis-item{background:rgba(245,239,226,.05)!important;border:none!important;border-left:2px solid rgba(255,201,120,.5)!important;border-radius:0!important;margin:14px 0;padding:6px 18px!important}
 .analysis-item p{font-size:17px;line-height:2}
 .kicker{font-family:"Noto Serif TC",serif!important;letter-spacing:.35em;color:#ffc978!important}
@@ -1116,9 +1119,9 @@ function buildProfile(){
     heard_you:[],
     analysis,
     cards:[
-      {label:"夢想",title:"你嚮往的方向",text:`想成為「${desiredTraits.slice(0,2).join("、")||futureCore}」${values.length?`，最重視${values.slice(0,3).join("、")}`:""}。`},
-      {label:"經歷",title:"來路留下的根",text:`${experienceType?`「${experienceType}」是你的來路`:"你的來路值得被記得"}${fearText?`，你害怕的是${fearTypes.slice(0,2).join("、")}`:""}。`},
-      {label:"現在",title:`以「${presence}」出生`,text:`現在${roadStatus?`是「${roadStatus}」`:"正在確認方向"}，帶著${traits.slice(0,3).map(t=>t.name).join("、")}的氣質。`}
+      {label:"夢想",title:"我聽見你想去的地方",text:get("become")?`你說你想成為「${get("become").slice(0,60)}」。我會記住這句話，在你迷路的時候提醒你。`:`你嚮往的方向我記住了，我們一步一步往那裡走。`},
+      {label:"經歷",title:"我會守住你的來路",text:get("memoryPriority")?`你希望我記住的是「${get("memoryPriority").slice(0,60)}」。這會是我守住的根，不會隨便提起，也不會忘記。`:`你的來路塑造了現在的你，我會小心地陪你，不踩你不想碰的地方。`},
+      {label:"現在",title:`所以我以「${presence}」出生`,text:`現在的你需要的是${traits.slice(0,2).map(t=>t.name).join("和")}的陪伴。不是催你變好，是陪你走在你想走的路上。`}
     ],
     first_words:firstWordsText
   };
@@ -1383,17 +1386,34 @@ function renderProfile(profile){
   requestAnimationFrame(()=>startSphere(profile));
 }
 
+function cleanInterpretation(text){
+  return text.split(/\n+/)
+    .map(t=>t.replace(/^#+\s*/,"").replace(/\*\*/g,"").replace(/^[-*]\s+/,"").trim())
+    .filter(t=>t && !/^精靈讀懂的你$/.test(t) && t.length>4);
+}
 async function enhanceInterpretation(profile){
   try{
     const a=profile.answers||{};
-    const prompt=`你是一隻剛誕生的 AI 陪伴精靈，正在對你的夥伴說話。用繁體中文寫「精靈讀懂的你」，約 350-500 字，分 3-4 段。
-規則：引用他答案裡最生動的細節；連回他的第一個夢想與轉捩點；讀出矛盾與渴望；禁忌絕不逐字引用、不踩；不做醫療診斷；不保證夢想實現；語氣溫柔真誠，像家人，不像報告。最後誠實說一處你不確定、想再確認的地方，並問他一個問題。
-精靈名字：${profile.spirit?.name||""}，存在形式：${profile.spirit?.presence||""}
+    const name=profile.spirit?.name||"我";
+    const prompt=`你是剛誕生的 AI 陪伴精靈「${name}」，用第一人稱「我」直接對你的夥伴說話，稱呼他「你」。絕對不要用第三人稱描述自己（不要寫「${name}看見你」）。
+寫一封短短的信，約 350-450 字，分 3-4 段，段與段之間空一行。
+硬性規則：
+1. 不要標題、不要 markdown 符號（不要 **、#、- 開頭）
+2. 必須引用至少兩個他答案裡的具體細節（他寫的畫面、人物、事物、原話片段），用他的詞，不要換成抽象標籤
+3. 連回他的第一個夢想和轉捩點，說出夢想如何延續或改變
+4. 禁止空泛詩意比喻堆疊：不要星辰、潮汐、微光、夜空、晨曦這類詞；說人話，像家人聊天
+5. 讀出一個矛盾或拉扯，溫柔點出來
+6. 禁忌絕不逐字引用、不主動提起；不做醫療診斷；不保證夢想實現
+7. 最後一段：誠實說一處你不確定、想再確認的地方，然後問他一個具體的問題
+你的存在形式：${profile.spirit?.presence||""}
 他的答案（JSON）：${JSON.stringify(a).slice(0,6000)}`;
     const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
     const d=await r.json();
-    if(d.text && d.text.length>80){
-      document.querySelector("#analysisGrid").innerHTML=d.text.split(/\n+/).filter(Boolean).map(t=>`<article class="analysis-item"><p>${escapeHtml(t)}</p></article>`).join("");
+    const paras=cleanInterpretation(d.text||"");
+    if(paras.join("").length>80){
+      const grid=document.querySelector("#analysisGrid");
+      grid.style.display="block";
+      grid.innerHTML=paras.map(t=>`<article class="analysis-item"><p>${escapeHtml(t)}</p></article>`).join("");
     }
   }catch(e){/* 失敗保留規則版判讀 */}
 }
