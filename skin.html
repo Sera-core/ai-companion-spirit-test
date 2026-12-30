@@ -51,7 +51,17 @@
     background:rgba(255,201,120,.07);line-height:1.9;font-size:15px;color:#f3ecdc;white-space:pre-line}
   .status{min-height:22px;color:#d9fff0;font-size:14px;margin-top:10px}
 </style>
-</head>
+<style id="liang-fix">
+html{font-size:18px}body{font-size:18px;line-height:1.85;background:radial-gradient(1000px 650px at 10% -10%,rgba(85,223,255,.15),transparent 60%),radial-gradient(850px 600px at 95% 5%,rgba(255,201,120,.10),transparent 55%),linear-gradient(180deg,#0a1626,#050d14)!important}
+.lead,.hint,.privacy,.summary,.status,.drop .ph{font-size:17px!important;line-height:1.9!important;color:#e6f0ea!important}
+.card h2{font-size:23px!important}label.f{font-size:17px!important}
+textarea,input[type=text],select{font-size:18px!important;line-height:1.7}
+.chip{font-size:16px!important;padding:10px 16px!important}
+button{font-size:18px!important}
+.auto-traits{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0}
+.auto-traits .chip{cursor:default}
+.soul-note{padding:14px 16px;border-left:3px solid var(--gold);background:rgba(255,201,120,.07);border-radius:0 16px 16px 0;line-height:1.9;font-size:17px}
+</style></head>
 <body>
 <div class="wrap">
   <section class="hero">
@@ -79,15 +89,14 @@
         <option>穩定守護者</option><option>溫柔夥伴</option><option>理性軍師</option>
         <option>堅定教練</option><option>活潑朋友</option><option>安靜陪伴者</option>
       </select>
-      <label class="f">核心特質（可多選）</label>
-      <div class="chips" id="traits"></div>
-      <label class="f" for="firstWords">精靈的第一句話</label>
-      <input type="text" id="firstWords" placeholder="例如：我先記住你的夢想，之後陪你走在路上。">
+      <label class="f">精靈的靈魂特質（自動吸收你的測驗答案）</label>
+      <div class="auto-traits" id="autoTraits"></div>
+      <div class="soul-note" id="soulNote">完成誕生測驗後，這裡會自動讀取你的答案：找出你需要的陪伴特質，再加上精靈自己的一點個性。你不用想怎麼敘述靈魂，微調外觀就好。</div>
     </section>
 
     <section class="card">
-      <h2>3. 你的敘述</h2>
-      <p class="hint">用言語描述你希望精靈呈現的外貌與聲音，精靈會依此與個性生成皮膚。</p>
+      <h2>3. 外觀微調（選填）</h2>
+      <p class="hint">不用寫長篇敘述。想調整什麼寫一句就好，例如「海藍色頭髮」「長髮」「戴月牙髮飾」，系統會真的照做。</p>
       <label class="f" for="desc">外貌／聲音敘述</label>
       <textarea id="desc" placeholder="例如：傍晚海邊的顏色，長髮帶一點星光，眼睛溫暖安靜；聲音成熟溫柔，說話不急。"></textarea>
 
@@ -143,11 +152,10 @@ const PALETTES={dusk:['#16283d','#7dffcb','#55dfff','#ff8fb8','#ffc978'],mint:['
 let img=null,style='2D動漫';
 const selectedTraits=new Set(['溫柔','沉穩','守護']);
 
-TRAITS.forEach(t=>{const c=document.createElement('span');c.className='chip'+(selectedTraits.has(t)?' on':'');c.textContent=t;
-  c.onclick=()=>{selectedTraits.has(t)?selectedTraits.delete(t):selectedTraits.add(t);c.classList.toggle('on')};$('traits').appendChild(c)});
 STYLES.forEach(s=>{const c=document.createElement('span');c.className='chip'+(s===style?' on':'');c.textContent=s;
   c.onclick=()=>{style=s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x.textContent===s))};$('styles').appendChild(c)});
 
+renderAutoTraits();
 const drop=$('drop'),file=$('file');
 drop.onclick=()=>file.click();
 ['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
@@ -237,16 +245,45 @@ function wrapText(ctx,text,x,y,maxW,lh,maxLines){
   if(line&&lines<maxLines)ctx.fillText(line,x,y);return y;
 }
 
+
+// 自動靈魂：吸收測驗答案特質 + 精靈自主特質
+const PRESENCE_AUTO={'穩定守護者':'沉穩','溫柔夥伴':'幽默','理性軍師':'好奇','堅定教練':'勇敢','活潑朋友':'創造','安靜陪伴者':'學習'};
+let autoTraits=['溫柔','沉穩','守護'], firstWordsAuto='';
+function renderAutoTraits(){
+  const box=$('autoTraits'); if(!box)return;
+  box.innerHTML=autoTraits.map(t=>`<span class="chip on">${t}</span>`).join('');
+}
+const DESC_MAP=[['海藍色頭髮','sea-blue hair'],['海藍','sea blue'],['深藍','deep indigo blue'],['藍色頭髮','blue hair'],['藍髮','blue hair'],['粉紅','pink'],['粉色','pink'],['銀色頭髮','silver hair'],['銀髮','silver hair'],['金色頭髮','golden blonde hair'],['金髮','golden blonde hair'],['黑髮','black hair'],['白髮','white hair'],['紫色','purple'],['長髮','long flowing hair'],['短髮','short hair'],['雙馬尾','twin tails'],['馬尾','ponytail'],['月牙','crescent moon hair ornament'],['星星','star ornaments'],['星光','starlight sparkles'],['海邊','seaside'],['晚霞','sunset glow'],['星空','starry sky'],['洋裝','elegant layered dress'],['和服','kimono-inspired outfit'],['制服','uniform outfit'],['眼鏡','glasses'],['貓耳','cat ears'],['翅膀','small translucent wings'],['溫柔','gentle expression'],['笑容','warm smile'],['成熟','mature elegant aura'],['可愛','cute'],['帥氣','handsome cool aura']];
+function descToEnglish(desc){
+  let out=[]; let rest=desc;
+  for(const [zh,en] of DESC_MAP){ if(rest.includes(zh)){out.push(en); rest=rest.split(zh).join(' ');} }
+  const ascii=rest.replace(/[^a-zA-Z0-9 ,.-]/g,' ').replace(/\s+/g,' ').trim();
+  if(ascii.length>2)out.push(ascii);
+  return out.join(', ');
+}
+async function translateDesc(desc){
+  const local=descToEnglish(desc);
+  if(!desc || !/[\u4e00-\u9fff]/.test(desc))return local;
+  try{
+    const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({prompt:`Translate this character appearance description into a short English image-generation prompt fragment. Output ONLY the English fragment, no explanation:\n${desc}`})});
+    const d=await r.json(); const t=(d.text||'').trim();
+    if(t && /[a-zA-Z]/.test(t))return local? local+', '+t : t;
+  }catch(e){}
+  return local;
+}
+
 $('generate').onclick=async()=>{
   const cv=$('stage'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
-  const traits=[...selectedTraits];
+  const traits=[...autoTraits];
   const name=$('spiritName').value.trim()||'尚未命名的小精靈';
   const presence=$('presence').value,voice=$('voice').value,mood=$('mood').value;
-  const first=$('firstWords').value.trim(),desc=$('desc').value.trim();
+  const first=firstWordsAuto,desc=$('desc').value.trim();
   const paletteText=$('palette').selectedOptions[0].text;
   $('status').textContent='精靈正在具現化…生成模型繪製中，約需十秒。';
   $('generate').disabled=true;
-  const prompt=`Japanese anime illustration, high detail, atmospheric story-like quality, front-facing upper body character portrait suitable for Live2D layering, clean lineart, detailed hair strands, bright eyes. Spirit companion character, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}, style: ${style}. User description: ${desc||'elegant spirit girl by the seaside at dusk, starry sky'}. Original character, not copying any existing character.`;
+  const descEn=await translateDesc(desc);
+  const prompt=`Japanese anime illustration, high detail, atmospheric story-like quality, front-facing upper body character portrait suitable for Live2D layering, clean lineart, detailed hair strands, bright eyes. Spirit companion character, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}, style: ${style}. Appearance requirements (must follow exactly): ${descEn||'elegant spirit girl by the seaside at dusk, starry sky'}. Original character, not copying any existing character.`;
   try{
     const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
     const d=await r.json();
@@ -279,9 +316,11 @@ if(prof&&prof.spirit){const sp=prof.spirit;
 if(sp.name)document.getElementById('spiritName').value=sp.name;
 const pres=document.getElementById('presence');
 [...pres.options].forEach(o=>{if(sp.presence&&o.text.includes(sp.presence))pres.value=o.value});
-const fw=(prof.integration&&prof.integration.first_words)||sp.first_words; if(fw)document.getElementById('firstWords').value=fw;
-if(Array.isArray(sp.traits)){const names=sp.traits.map(t=>t.name||t);document.querySelectorAll('#traits .chip,#traits button,#traits label').forEach(el=>{if(names.some(n=>el.textContent.includes(n)))el.classList.add('on')});}
-document.getElementById('summary').textContent='已帶入你的精靈靈魂：'+(sp.name||'尚未命名')+'。上傳參考圖、描述外觀，就能為它製作皮膚。';
+firstWordsAuto=(prof.integration&&prof.integration.first_words)||sp.first_words||'';
+if(Array.isArray(sp.traits)&&sp.traits.length){autoTraits=sp.traits.map(t=>t.name||t).slice(0,5);
+const auto=PRESENCE_AUTO[sp.presence]||'好奇'; if(!autoTraits.includes(auto))autoTraits.push(auto+'（精靈自己的）');}
+renderAutoTraits();
+document.getElementById('soulNote').textContent='已吸收你的測驗答案：'+(sp.name||'精靈')+' 需要的陪伴特質，加上它自己的一點個性，都在上面了。你只要微調外觀，按生成就好。';document.getElementById('summary').textContent='已帶入你的精靈靈魂：'+(sp.name||'尚未命名')+'。按「生成皮膚」具現化。';
 }}catch(e){}
 </script>
 </body>
