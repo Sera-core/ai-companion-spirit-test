@@ -103,8 +103,8 @@
 
 <script>
 const $=id=>document.getElementById(id);
-const STYLES=['2D動漫','3D','像素','水彩','抽象光流','其他'];
-let img=null,style='2D動漫',refPalette=null,refVisionCache=null,voiceRef=null;
+const STYLES=['2D','3D','像素','水彩','抽象光流','其他'];
+let img=null,style='2D',refPalette=null,refVisionCache=null,voiceRef=null;
 
 STYLES.forEach(s=>{const c=document.createElement('span');c.className='chip'+(s===style?' on':'');c.textContent=s;
   c.onclick=()=>{style=s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x.textContent===s));$('styleOther').style.display=s==='其他'?'block':'none'};$('styles').appendChild(c)});
@@ -328,13 +328,13 @@ $('generate').onclick=async()=>{
   const refEn=(refVision?` Reference image description (match its subject form, art style, colors, mood and composition closely; create an original spirit inspired by it, do not copy any real person): ${refVision.slice(0,450)}`:'')
     +(refPalette?` Reference-image colors (must follow): dominant colors are ${refPalette.colors.join(', ')}; ${refPalette.moodEn}. Make the color palette, lighting and overall atmosphere closely inspired by the reference image.`:'');
   const STYLE_EN={
-    '2D動漫':'masterpiece Japanese anime illustration, highly detailed, intricate individual hair strands, luminous expressive eyes, rich clothing texture and embroidery, clean lineart, atmospheric cinematic lighting, story-like composition',
+    '2D':'masterpiece Japanese anime illustration, highly detailed, intricate individual hair strands, luminous expressive eyes, rich clothing texture and embroidery, clean lineart, atmospheric cinematic lighting, story-like composition',
     '3D':'masterpiece high-quality 3D character render, highly detailed sculpted hair strands, luminous expressive eyes, rich fabric texture, soft cinematic lighting, story-like composition',
     '像素':'authentic pixel art, 16-bit retro game sprite, chunky visible square pixels, limited color palette, deliberate dithering, crisp hard pixel edges, clean readable silhouette, retro RPG character portrait; absolutely no smooth gradients, no painterly blending, no anti-aliased illustration, no photorealism',
     '水彩':'masterpiece delicate watercolor illustration, highly detailed hair strands, luminous expressive eyes, transparent pigment layers, visible paper texture, atmospheric story-like composition',
     '抽象光流':'masterpiece abstract flowing-light artwork, intricate luminous particles and ribbons, layered depth, atmospheric cinematic glow, story-like composition'
   };
-  const styleEn=style==='其他'?($('styleOther').value.trim()||STYLE_EN['2D動漫']):STYLE_EN[style];
+  const styleEn=style==='其他'?($('styleOther').value.trim()||STYLE_EN['2D']):STYLE_EN[style];
   const compositionEn=form==='人形'
     ?'front-facing half-body portrait, entire head, hair and torso fully inside the frame with generous margin, face completely visible and not cropped'
     :form==='抽象光流'
