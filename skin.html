@@ -4,77 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 陪伴精靈｜精靈皮膚工作室</title>
-<style>
-  :root{--bg:#061018;--panel:rgba(9,27,38,.88);--panel2:rgba(255,255,255,.045);--line:rgba(190,255,230,.16);
-    --text:#f5f7f2;--muted:#b8c6c1;--mint:#7dffcb;--cyan:#55dfff;--pink:#ff8fb8;--gold:#ffc978;--violet:#c4b8ea;
-    --shadow:0 28px 70px rgba(0,0,0,.34)}
-  *{box-sizing:border-box}
-  body{margin:0;color:var(--text);font-family:Inter,system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;
-    background:linear-gradient(180deg,#07131d,#050d14);min-height:100vh}
-  .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}
-  .hero{padding:clamp(26px,5vw,46px);border:1px solid var(--line);border-radius:32px;
-    background:linear-gradient(125deg,rgba(9,27,38,.94),rgba(9,27,38,.76) 58%,rgba(58,40,24,.55));box-shadow:var(--shadow)}
-  .eyebrow{letter-spacing:.28em;font-size:12px;font-weight:900;color:#9fe8d8}
-  h1{margin:12px 0 0;font-size:clamp(30px,5vw,48px);line-height:1.15}
-  h1 .flow{background:linear-gradient(92deg,#fff,#b9ffe2 32%,#8feaff 56%,#ffc2d6 78%,#ffd79a);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .lead{max-width:780px;margin:16px 0 0;color:#dbe7df;font-size:16px;line-height:1.85}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
-  @media(max-width:860px){.grid{grid-template-columns:1fr}}
-  .card{padding:clamp(20px,3.5vw,32px);border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:var(--shadow)}
-  .card h2{margin:0 0 6px;font-size:20px}
-  .hint{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 16px}
-  label.f{display:block;margin:16px 0 8px;font-weight:850;font-size:14.5px}
-  textarea,input[type=text],select{width:100%;padding:13px 15px;border-radius:16px;border:1px solid rgba(190,255,230,.18);
-    background:rgba(3,12,19,.66);color:var(--text);font:inherit;outline:none}
-  textarea{min-height:92px;resize:vertical;line-height:1.7}
-  select option{background:#0b2230}
-  .drop{display:block;border:1.5px dashed rgba(125,255,203,.4);border-radius:20px;padding:26px 18px;text-align:center;cursor:pointer;
-    background:rgba(125,255,203,.04);transition:.2s}
-  .drop:hover,.drop.over{border-color:var(--mint);background:rgba(125,255,203,.1)}
-  .drop img{max-width:100%;max-height:260px;border-radius:16px;display:none;margin:0 auto}
-  .drop .ph{color:var(--muted);line-height:1.8;font-size:14.5px}
-  .privacy{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,201,120,.07);
-    border:1px solid rgba(255,201,120,.25);color:#ffe7bd;font-size:13px;line-height:1.7}
-  .chips{display:flex;flex-wrap:wrap;gap:9px}
-  .chip{padding:8px 14px;border-radius:999px;border:1px solid rgba(190,255,230,.28);background:var(--panel2);
-    color:var(--text);font-size:13.5px;font-weight:850;cursor:pointer;user-select:none;transition:.15s}
-  .chip.on{border-color:rgba(255,201,120,.8);background:linear-gradient(145deg,rgba(255,201,120,.18),rgba(125,255,203,.12));color:#fff3d9}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media(max-width:560px){.row{grid-template-columns:1fr}}
-  button{border:0;border-radius:999px;padding:15px 26px;font:inherit;font-weight:950;cursor:pointer;color:#062019;
-    background:linear-gradient(100deg,var(--mint),#8feaff 50%,#ffd79a);box-shadow:0 15px 36px rgba(125,255,203,.18)}
-  button.secondary{color:var(--text);background:rgba(255,255,255,.07);border:1px solid rgba(190,255,230,.22);box-shadow:none}
-  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
-  canvas#stage{width:100%;aspect-ratio:4/5;border-radius:24px;border:1px solid rgba(143,234,255,.22);
-    background:radial-gradient(circle at 50% 42%,rgba(125,255,203,.12),rgba(30,110,160,.14) 45%,rgba(3,14,24,.8) 80%)}
-  .summary{margin-top:18px;padding:18px;border-left:3px solid var(--gold);border-radius:0 18px 18px 0;
-    background:rgba(255,201,120,.07);line-height:1.9;font-size:15px;color:#f3ecdc;white-space:pre-line}
-  .status{min-height:22px;color:#d9fff0;font-size:14px;margin-top:10px}
-</style>
-<style id="liang-fix">
-html{font-size:18px}body{font-size:18px;line-height:1.85;background:radial-gradient(1000px 650px at 10% -10%,rgba(85,223,255,.15),transparent 60%),radial-gradient(850px 600px at 95% 5%,rgba(255,201,120,.10),transparent 55%),linear-gradient(180deg,#0a1626,#050d14)!important}
-.lead,.hint,.privacy,.summary,.status,.drop .ph{font-size:17px!important;line-height:1.9!important;color:#e6f0ea!important}
-.card h2{font-size:23px!important}label.f{font-size:17px!important}
-textarea,input[type=text],select{font-size:18px!important;line-height:1.7}
-.chip{font-size:16px!important;padding:10px 16px!important}
-button{font-size:18px!important}
-.auto-traits{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0}
-.auto-traits .chip{cursor:default}
-.soul-note{padding:14px 16px;border-left:3px solid var(--gold);background:rgba(255,201,120,.07);border-radius:0 16px 16px 0;line-height:1.9;font-size:17px}
-</style><style id="liang-fix2">
-html{font-size:20px}body{font-size:20px!important;line-height:1.9}
-.lead,.hint,.privacy,.summary,.status,.drop .ph,.soul-note{font-size:19px!important;line-height:1.95!important}
-.card h2{font-size:26px!important}label.f{font-size:20px!important}
-textarea,input[type=text],select{font-size:20px!important;padding:16px 18px!important}
-.chip{font-size:18px!important;padding:12px 18px!important}
-button{font-size:20px!important;padding:18px 30px!important}
-.row{align-items:start}.row>div{display:flex;flex-direction:column}.row label.f{min-height:1.6em}
-.row select{height:66px}
-.drop{position:relative;z-index:2;cursor:pointer}
-.drop *{pointer-events:none}
-.other-input{margin-top:10px}
-@media(max-width:640px){html{font-size:18px}body,.lead,.hint{font-size:18px!important}label.f{font-size:19px!important}textarea,input[type=text],select{font-size:18px!important}}
-</style></head>
+
+<style>:root{--bg:#061018;--panel:rgba(9,27,38,.88);--panel2:rgba(255,255,255,.045);--line:rgba(190,255,230,.16);--text:#f5f7f2;--muted:#b8c6c1;--mint:#7dffcb;--cyan:#55dfff;--pink:#ff8fb8;--gold:#ffc978;--violet:#c4b8ea;--shadow:0 28px 70px rgba(0,0,0,.34)}*{box-sizing:border-box}body{margin:0;color:var(--text);font-family:Inter,system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;min-height:100vh}.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}.hero{padding:clamp(26px,5vw,46px);border:1px solid var(--line);border-radius:32px;background:linear-gradient(125deg,rgba(9,27,38,.94),rgba(9,27,38,.76) 58%,rgba(58,40,24,.55));box-shadow:var(--shadow)}.eyebrow{letter-spacing:.28em;font-size:12px;font-weight:900;color:#9fe8d8}h1{margin:12px 0 0;font-size:clamp(30px,5vw,48px);line-height:1.15}h1 .flow{background:linear-gradient(92deg,#fff,#b9ffe2 32%,#8feaff 56%,#ffc2d6 78%,#ffd79a);-webkit-background-clip:text;background-clip:text;color:transparent}.lead{max-width:780px;margin:16px 0 0;color:#dbe7df;font-size:16px;line-height:1.85}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}@media(max-width:860px){.grid{grid-template-columns:1fr}}.card{padding:clamp(20px,3.5vw,32px);border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:var(--shadow)}.card h2{margin:0 0 6px}.hint{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 16px}label.f{display:block;margin:16px 0 8px;font-weight:850}textarea,input[type=text],select{width:100%;border-radius:16px;border:1px solid rgba(190,255,230,.18);background:rgba(3,12,19,.66);color:var(--text);font:inherit;outline:none}textarea{min-height:92px;resize:vertical;line-height:1.7}select option{background:#0b2230}.drop{display:block;border:1.5px dashed rgba(125,255,203,.4);border-radius:20px;padding:26px 18px;text-align:center;background:rgba(125,255,203,.04);transition:.2s}.drop:hover,.drop.over{border-color:var(--mint);background:rgba(125,255,203,.1)}.drop img{max-width:100%;max-height:260px;border-radius:16px;display:none;margin:0 auto}.drop .ph{color:var(--muted);line-height:1.8;font-size:14.5px}.privacy{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,201,120,.07);border:1px solid rgba(255,201,120,.25);color:#ffe7bd;font-size:13px;line-height:1.7}.chips{display:flex;flex-wrap:wrap;gap:9px}.chip{border-radius:999px;border:1px solid rgba(190,255,230,.28);background:var(--panel2);color:var(--text);font-weight:850;cursor:pointer;user-select:none;transition:.15s}.chip.on{border-color:rgba(255,201,120,.8);background:linear-gradient(145deg,rgba(255,201,120,.18),rgba(125,255,203,.12));color:#fff3d9}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:560px){.row{grid-template-columns:1fr}}button{border:0;border-radius:999px;font:inherit;font-weight:950;cursor:pointer;color:#062019;background:linear-gradient(100deg,var(--mint),#8feaff 50%,#ffd79a);box-shadow:0 15px 36px rgba(125,255,203,.18)}button.secondary{color:var(--text);background:rgba(255,255,255,.07);border:1px solid rgba(190,255,230,.22);box-shadow:none}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}canvas#stage{width:100%;aspect-ratio:4/5;border-radius:24px;border:1px solid rgba(143,234,255,.22);background:radial-gradient(circle at 50% 42%,rgba(125,255,203,.12),rgba(30,110,160,.14) 45%,rgba(3,14,24,.8) 80%)}.summary{margin-top:18px;padding:18px;border-left:3px solid var(--gold);border-radius:0 18px 18px 0;background:rgba(255,201,120,.07);line-height:1.9;font-size:15px;color:#f3ecdc;white-space:pre-line}.status{min-height:22px;color:#d9fff0;font-size:14px;margin-top:10px}body{background:radial-gradient(1000px 650px at 10% -10%,rgba(85,223,255,.15),transparent 60%),radial-gradient(850px 600px at 95% 5%,rgba(255,201,120,.10),transparent 55%),linear-gradient(180deg,#0a1626,#050d14)!important}.lead,.hint,.privacy,.summary,.status,.drop .ph{font-size:17px!important;line-height:1.9!important;color:#e6f0ea!important}textarea,input[type=text],select{line-height:1.7}.auto-traits{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0}.auto-traits .chip{cursor:default}.soul-note{padding:14px 16px;border-left:3px solid var(--gold);background:rgba(255,201,120,.07);border-radius:0 16px 16px 0;line-height:1.9;font-size:17px}html{font-size:20px}body{font-size:20px!important;line-height:1.9}.lead,.hint,.privacy,.summary,.status,.drop .ph,.soul-note{font-size:19px!important;line-height:1.95!important}.card h2{font-size:26px!important}label.f{font-size:20px!important}textarea,input[type=text],select{font-size:20px!important;padding:16px 18px!important}.chip{font-size:18px!important;padding:12px 18px!important}button{font-size:20px!important;padding:18px 30px!important}.row{align-items:start}.row>div{display:flex;flex-direction:column}.row label.f{min-height:1.6em}.row select{height:66px}.drop{position:relative;z-index:2;cursor:pointer}.drop *{pointer-events:none}.other-input{margin-top:10px}@media(max-width:640px){html{font-size:18px}body,.lead,.hint{font-size:18px!important}label.f{font-size:19px!important}textarea,input[type=text],select{font-size:18px!important}}</style></head>
 <body>
 <div class="wrap">
   <section class="hero">
@@ -159,14 +90,8 @@ button{font-size:20px!important;padding:18px 30px!important}
 
 <script>
 const $=id=>document.getElementById(id);
-const TRAITS=['溫柔','沉穩','守護','理性','好奇','堅定','創造','學習','安靜','活潑','幽默','勇敢'];
-const TRAIT_COLORS={'溫柔':'#ff8fb8','沉穩':'#8fd8f2','守護':'#ffc978','理性':'#a8c8ea','好奇':'#7dffcb','堅定':'#f2b8a0','創造':'#c4b8ea','學習':'#9be8dd','安靜':'#b8c6e8','活潑':'#ffd79a','幽默':'#ffb8d8','勇敢':'#ff9a8a'};
 const STYLES=['2D動漫','3D','像素','水彩','抽象光流','其他'];
-const PALETTES={dusk:['#16283d','#7dffcb','#55dfff','#ff8fb8','#ffc978'],mint:['#0d2b26','#7dffcb','#b9ffe2','#8feaff','#ffe7bd'],
-  sakura:['#2b1630','#ff8fb8','#ffc2d6','#c4b8ea','#55dfff'],star:['#0a1026','#c4b8ea','#8fd8f2','#fff3d9','#7dffcb'],
-  gold:['#2b1d0d','#ffc978','#ffd79a','#ff8fb8','#7dffcb']};
 let img=null,style='2D動漫';
-const selectedTraits=new Set(['溫柔','沉穩','守護']);
 
 STYLES.forEach(s=>{const c=document.createElement('span');c.className='chip'+(s===style?' on':'');c.textContent=s;
   c.onclick=()=>{style=s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x.textContent===s));$('styleOther').style.display=s==='其他'?'block':'none'};$('styles').appendChild(c)});
@@ -189,74 +114,6 @@ function loadFile(f){
   im.src=url;
 }
 
-function coverDraw(ctx,im,x,y,w,h){
-  const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;
-  ctx.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
-}
-function stylize(ctx,x,y,w,h){
-  // draw uploaded image into offscreen, apply per-style treatment, then composite
-  const off=document.createElement('canvas');off.width=w;off.height=h;const o=off.getContext('2d');
-  if(style==='像素'){
-    const px=90,py=Math.round(px*h/w);const t=document.createElement('canvas');t.width=px;t.height=py;
-    coverDraw(t.getContext('2d'),img,0,0,px,py);
-    o.imageSmoothingEnabled=false;o.drawImage(t,0,0,w,h);
-  }else{
-    const filters={'2D動漫':'saturate(1.45) contrast(1.18) brightness(1.05)','3D':'saturate(1.15) contrast(1.08) brightness(1.1)',
-      '水彩':'saturate(.82) contrast(.92) brightness(1.12)','抽象光流':'saturate(1.3) contrast(1.05) brightness(1.08) blur(1px)'};
-    o.filter=filters[style]||'none';coverDraw(o,img,0,0,w,h);o.filter='none';
-    if(style==='2D動漫'){ // posterize-ish
-      const d=o.getImageData(0,0,w,h),a=d.data,steps=7;
-      for(let i=0;i<a.length;i+=4)for(let k=0;k<3;k++)a[i+k]=Math.round(a[i+k]/255*steps)/steps*255;
-      o.putImageData(d,0,0);
-    }
-    if(style==='水彩'){o.globalAlpha=.18;o.fillStyle='#fff8ec';o.fillRect(0,0,w,h);o.globalAlpha=1}
-  }
-  ctx.save();roundRect(ctx,x,y,w,h,36);ctx.clip();ctx.drawImage(off,x,y);
-  if(style==='抽象光流'){ctx.globalCompositeOperation='screen';
-    const g=ctx.createRadialGradient(x+w/2,y+h*0.42,40,x+w/2,y+h*0.42,w*0.75);
-    g.addColorStop(0,'rgba(180,255,235,.5)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
-    ctx.globalCompositeOperation='source-over'}
-  if(style==='3D'){const g=ctx.createLinearGradient(x,y,x,y+h);
-    g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(.45,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.28)');
-    ctx.fillStyle=g;ctx.fillRect(x,y,w,h)}
-  ctx.restore();
-}
-function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-
-function drawAbstract(ctx,cx,cy,R,colors,traits){
-  const core=ctx.createRadialGradient(cx,cy,0,cx,cy,R*0.5);
-  core.addColorStop(0,'rgba(255,255,255,.95)');core.addColorStop(.35,colors[1]+'cc');core.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=core;ctx.beginPath();ctx.arc(cx,cy,R*0.5,0,7);ctx.fill();
-  traits.forEach((t,i)=>{
-    const col=TRAIT_COLORS[t]||colors[1+i%4],a0=i/traits.length*Math.PI*2;
-    ctx.strokeStyle=col;ctx.globalAlpha=.75;ctx.lineWidth=3;ctx.shadowColor=col;ctx.shadowBlur=14;
-    ctx.beginPath();
-    for(let s=0;s<=60;s++){const p=s/60,a=a0+p*2.4,r=R*(0.18+p*0.85);
-      const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r*0.92;p===0?ctx.moveTo(px,py):ctx.lineTo(px,py)}
-    ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
-    const ea=a0+2.4,ex=cx+Math.cos(ea)*R*1.03,ey=cy+Math.sin(ea)*R*0.95;
-    ctx.fillStyle=col;ctx.beginPath();ctx.arc(ex,ey,7,0,7);ctx.fill();
-    ctx.font='700 21px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText(t,ex,ey-16);
-  });
-  for(let i=0;i<130;i++){const a=Math.random()*7,r=R*(0.3+Math.random()*1.15);
-    ctx.fillStyle=colors[1+i%4];ctx.globalAlpha=.25+Math.random()*.6;
-    ctx.beginPath();ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r*0.92,Math.random()*2.4+.6,0,7);ctx.fill()}
-  ctx.globalAlpha=1;
-}
-function ribbons(ctx,W,H,colors,traits){
-  traits.slice(0,6).forEach((t,i)=>{
-    const col=TRAIT_COLORS[t]||colors[1+i%4];
-    ctx.strokeStyle=col;ctx.globalAlpha=.5;ctx.lineWidth=2.5;ctx.shadowColor=col;ctx.shadowBlur=12;
-    ctx.beginPath();
-    for(let s=0;s<=80;s++){const p=s/80,x=40+p*(W-80),
-      y=H-190+Math.sin(p*Math.PI*2+i*1.3)*36-i*13;p===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
-    ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
-  });
-  for(let i=0;i<90;i++){ctx.fillStyle=colors[1+i%4];ctx.globalAlpha=.2+Math.random()*.55;
-    ctx.beginPath();ctx.arc(Math.random()*W,Math.random()*H,Math.random()*2.2+.5,0,7);ctx.fill()}
-  ctx.globalAlpha=1;
-}
 function wrapText(ctx,text,x,y,maxW,lh,maxLines){
   const chars=[...text];let line='',lines=0;
   for(const ch of chars){if(ctx.measureText(line+ch).width>maxW){ctx.fillText(line,x,y);y+=lh;line='';if(++lines>=maxLines-1)break}
@@ -264,8 +121,6 @@ function wrapText(ctx,text,x,y,maxW,lh,maxLines){
   if(line&&lines<maxLines)ctx.fillText(line,x,y);return y;
 }
 
-
-// 自動靈魂：吸收測驗答案特質 + 精靈自主特質
 const PRESENCE_AUTO={'穩定守護者':'沉穩','溫柔夥伴':'幽默','理性軍師':'好奇','堅定教練':'勇敢','活潑朋友':'創造','安靜陪伴者':'學習'};
 let autoTraits=['溫柔','沉穩','守護'], firstWordsAuto='';
 function renderAutoTraits(){
@@ -292,14 +147,11 @@ async function translateDesc(desc){
   return local;
 }
 
-
-// 「其他」自填顯示切換
 [['palette','paletteOther'],['mood','moodOther'],['voice','voiceOther']].forEach(([sel,inp])=>{
   const el=$(sel); const sync=()=>{$(inp).style.display=el.value==='其他'||el.value==='other'?'block':'none'};
   el.addEventListener('change',sync); sync();
 });
 function otherVal(selId,inpId){const v=$(selId).value;return (v==='其他'||v==='other')?($(inpId).value.trim()||'其他'):v}
-// 聲音方向試聽
 $('voicePreview').onclick=()=>{
   const dir=otherVal('voice','voiceOther');
   const text=firstWordsAuto||`你好，我是${$('spiritName').value.trim()||'你的精靈'}，我會陪你走在夢想的路上。`;
@@ -350,9 +202,7 @@ $('generate').onclick=async()=>{
 $('download').onclick=()=>{
   const a=document.createElement('a');a.download='spirit-skin.png';a.href=$('stage').toDataURL('image/png');a.click();
 };
-</script>
-<script>
-// 從測驗頁帶入精靈靈魂（名字/存在形式/特質/第一句話）
+
 try{const prof=JSON.parse(localStorage.getItem('spirit-profile')||'null');
 if(prof&&prof.spirit){const sp=prof.spirit;
 if(sp.name)document.getElementById('spiritName').value=sp.name;
@@ -364,6 +214,5 @@ const auto=PRESENCE_AUTO[sp.presence]||'好奇'; if(!autoTraits.includes(auto))a
 renderAutoTraits();
 document.getElementById('soulNote').textContent='已吸收你的測驗答案：'+(sp.name||'精靈')+' 需要的陪伴特質，加上它自己的一點個性，都在上面了。你只要微調外觀，按生成就好。';document.getElementById('summary').textContent='已帶入你的精靈靈魂：'+(sp.name||'尚未命名')+'。按「生成皮膚」具現化。';
 }}catch(e){}
-</script>
-</body>
+</script></body>
 </html>
