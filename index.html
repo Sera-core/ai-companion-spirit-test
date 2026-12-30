@@ -317,6 +317,32 @@ h2{font-size:clamp(34px,5vw,48px)!important}
 .sphere-center strong{font-size:22px!important}.sphere-center span{font-size:14px!important}
 .first-words{font-size:19px!important;line-height:1.95!important}
 @media(max-width:640px){html{font-size:17px}body,p,.lead,.sub{font-size:17px!important}label.q{font-size:20px!important}#analysisGrid .analysis-item p{font-size:18px!important}h1{font-size:36px!important}}
+</style><style id="liang-fix2">
+html{font-size:20px}body{font-size:20px!important;line-height:1.9}
+p,.lead,.sub,.hint,.note,.card p,.heard p,.security p,footer,.draft,.status{font-size:20px!important;line-height:1.95!important}
+.lead{font-size:22px!important}
+label.q{font-size:24px!important;line-height:1.55!important}
+label.q .hint{font-size:18px!important}
+.choice{font-size:19px!important;line-height:1.6!important;padding:16px!important}
+textarea,input,select{font-size:20px!important;line-height:1.7!important;padding:16px 18px!important}
+button,.btn{font-size:20px!important;padding:18px 32px!important}
+.chip{font-size:17px!important}
+#analysisGrid .analysis-item p{font-size:20px!important;line-height:2.1!important}
+.first-words{font-size:21px!important}
+.heard p{font-size:20px!important}
+.slider label{font-size:20px!important}.range-label{font-size:17px!important}
+.kicker{font-size:16px!important}
+.orbit-chip{font-size:17px!important;padding:10px 16px!important}
+.sphere-center strong{font-size:26px!important}.sphere-center span{font-size:16px!important}
+/* 對齊：grid 欄位等高、標籤同線、輸入框同高 */
+.grid{align-items:start!important;gap:8px 20px!important}
+.grid>div{display:flex!important;flex-direction:column!important}
+.grid label.q{min-height:2.6em!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;margin:22px 0 10px!important}
+.grid label.q .hint{min-height:1.5em}
+.grid input,.grid select{height:66px!important;flex:none}
+.grid textarea{min-height:110px}
+.choices{align-items:stretch}.choice{align-items:center!important}
+@media(max-width:640px){html{font-size:18px}body,p,.lead,.sub,.hint{font-size:18px!important}label.q{font-size:22px!important}.choice{font-size:18px!important}textarea,input,select{font-size:18px!important}#analysisGrid .analysis-item p{font-size:19px!important}.grid{grid-template-columns:1fr!important}.grid label.q{min-height:0!important}}
 </style></head>
 <body>
 <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -382,6 +408,9 @@ h2{font-size:clamp(34px,5vw,48px)!important}
 
       <label class="q" for="futureLife">你夢想的生活畫面是什麼？</label>
       <textarea id="futureLife" name="futureLife" placeholder="例如：穩定工作與健康生活、環遊世界、創作作品、經營事業，或和重要的人一起生活。"></textarea>
+
+      <label class="q" for="vividScene">你夢想生活裡，一個具體的小畫面是什麼？<span class="hint">聲音、味道、誰在旁邊、你在做什麼——越具體，精靈越懂你。可跳過。</span></label>
+      <textarea id="vividScene" name="vividScene" placeholder="例如：早上醒來聞到咖啡香，狗狗在床邊，家人笑著叫我吃早餐。"></textarea>
 
       <label class="q" for="become">用一句話說，你想成為什麼樣的人？</label>
       <textarea id="become" name="become"></textarea>
@@ -817,7 +846,7 @@ function buildProfile(){
   // Free text outranks option labels: it is where the unique person shows.
   const freeTextFields={
     become:get("become"),desiredTraitsOther:get("desiredTraitsOther"),
-    futureLife:get("futureLife"),smallMoment:get("smallMoment"),
+    futureLife:get("futureLife"),vividScene:get("vividScene"),smallMoment:get("smallMoment"),
     fearTypesOther:get("fearTypesOther"),burdenTypesOther:get("burdenTypesOther")
   };
   const strongPatterns=[/用我生命|拼了命|不放棄|絕不|一定要|無論如何/,/即便|就算|白頭偕老|永遠/,/保護我的夢想|守護.*夢想|重拾希望|重拾笑容/];
@@ -1178,7 +1207,7 @@ function buildProfile(){
     },
     native_soul:{
       form_answers:formAnswers,
-      dream:{desired_traits:desiredTraits,future_life:get("futureLife"),become:get("become"),values,protect:get("protect")},
+      dream:{desired_traits:desiredTraits,future_life:get("futureLife"),vivid_scene:get("vividScene"),become:get("become"),values,protect:get("protect")},
       experience:{first_dream:get("firstDream"),experience_type:experienceType,turning_point:get("turningPoint"),fear_types:fearTypes,small_moment:get("smallMoment"),memory_priority:get("memoryPriority")},
       now:{road_status:roadStatus,burden_types:burdenTypes,current_burden:get("currentBurden"),tendencies:Object.fromEntries(scaleNames.map(name=>[name,scaleLabels[scores[name]]]))}
     },
@@ -1191,7 +1220,8 @@ function buildProfile(){
     boundaries:{call_user:get("callUser"),taboo_topics:get("taboo"),allow_spirit_social:fd.get("allowSocial")==="on",never_share_private_memory_without_permission:true},
     growth_policy:{allow_deviation_from_initial_personality:true,spirit_can_refuse:true,spirit_can_rest:true,spirit_can_disconnect_under_pressure:true,idle_options:["socialize","rest","learn"]},
     plugin_policy:{mode:get("pluginPolicy")||"ask_each_time",default_deny:true,authorization_required_per_plugin_and_scope:true,spirit_consent_required:true,plugin_must_not_access_raw_soul_file:true,plugin_must_not_access_private_memory_by_default:true,user_can_revoke_anytime:true,audit_log_required:true},
-    integration
+    integration,
+    answers:formAnswers
   };
 }
 
@@ -1278,13 +1308,13 @@ function startSphere(profile){
     canvas.width=Math.floor(size*ratio);canvas.height=Math.floor(size*ratio);
     ctx.setTransform(ratio,0,0,ratio,0,0);
     const c=size/2;
-    const breath=1+Math.sin(time*.0016)*.03;
+    const breath=1+Math.sin(time*.0016)*.06;
     const bodyR=size*.21*breath;
     ctx.clearRect(0,0,size,size);
 
     // Soft ambient glow, no solid body.
     const aura=ctx.createRadialGradient(c,c,0,c,c,size*.48);
-    aura.addColorStop(0,"rgba(210,248,255,.38)");
+    aura.addColorStop(0,"rgba(230,252,255,.55)");
     aura.addColorStop(.38,"rgba(110,190,225,.10)");
     aura.addColorStop(.72,"rgba(170,160,230,.045)");
     aura.addColorStop(1,"rgba(170,160,230,0)");
@@ -1292,7 +1322,7 @@ function startSphere(profile){
 
     // Constellation of drifting points joined by fine lines.
     const nodes=[];
-    for(let i=0;i<110;i++){
+    for(let i=0;i<46;i++){
       const angle=pseudo(i)*Math.PI*2+time*(.00002+pseudo(i+300)*.00005)*(i%2?1:-1);
       const dist=size*(.14+pseudo(i+600)*.34)+Math.sin(time*.0008+i)*4;
       nodes.push({x:c+Math.cos(angle)*dist,y:c+Math.sin(angle)*dist*.94,r:i%13===0?1.8:1,color:colors[i%colors.length]});
@@ -1302,7 +1332,7 @@ function startSphere(profile){
         const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,dist=Math.hypot(dx,dy);
         if(dist<size*.15){
           ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);
-          ctx.strokeStyle=`rgba(170,225,245,${(1-dist/(size*.15))*.13})`;ctx.lineWidth=.6;ctx.stroke();
+          ctx.strokeStyle=`rgba(170,225,245,${(1-dist/(size*.15))*.06})`;ctx.lineWidth=.6;ctx.stroke();
         }
       }
     }
@@ -1344,6 +1374,14 @@ function startSphere(profile){
       const pulse=.75+Math.sin(time*.003+index*2)*.25;
       ctx.beginPath();ctx.arc(ex,ey,3.2*pulse,0,Math.PI*2);
       ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0;
+      // 特質光沿光帶匯入核心
+      for(let k=0;k<3;k++){
+        const fp=1-(((time*.00022)+k/3+index*.17)%1);
+        const fa=baseAngle+Math.sin(fp*4.2+time*.0009+index*1.7)*.34*fp;
+        const fd=size*(.05+fp*.37);
+        ctx.beginPath();ctx.arc(c+Math.cos(fa)*fd,c+Math.sin(fa)*fd*.94,2.6,0,Math.PI*2);
+        ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
+      }
     });
 
     // Fine light filaments between the ribbons.
@@ -1353,10 +1391,11 @@ function startSphere(profile){
     }
 
     // Spiral of particles turning around the core, like a small galaxy.
-    for(let i=0;i<240;i++){
-      const p=pseudo(i+2400);
+    for(let i=0;i<300;i++){
+      const p0=pseudo(i+2400);
+      const p=1-((p0+time*.00006)%1); // 向心流動：粒子被核心吸入再重生
       const angle=p*Math.PI*7+time*.00045*(i%2?1:-1)+pseudo(i+2700)*.7;
-      const dist=bodyR*(.12+p*.95)+Math.sin(time*.0012+i)*2;
+      const dist=bodyR*(.08+p*1.25)+Math.sin(time*.0012+i)*2;
       const x=c+Math.cos(angle)*dist,y=c+Math.sin(angle)*dist*.9;
       const fade=1-p*.75;
       ctx.beginPath();ctx.arc(x,y,.7+pseudo(i+3000)*1.5,0,Math.PI*2);
@@ -1364,16 +1403,21 @@ function startSphere(profile){
       ctx.fill();
     }
 
-    // Bright core: a point of light, not a nucleus.
-    const pulse=1+Math.sin(time*.0032)*.12;
-    const core=ctx.createRadialGradient(c,c,0,c,c,bodyR*.62*pulse);
+    // 靈魂核心：凝聚的光 + 呼吸光暈環
+    const pulse=1+Math.sin(time*.0032)*.16;
+    for(let ring=0;ring<3;ring++){
+      const rp=((time*.00018)+ring/3)%1;
+      ctx.beginPath();ctx.arc(c,c,bodyR*(.35+rp*1.1),0,Math.PI*2);
+      ctx.strokeStyle=`rgba(255,231,189,${(1-rp)*.28})`;ctx.lineWidth=1.6;ctx.stroke();
+    }
+    const core=ctx.createRadialGradient(c,c,0,c,c,bodyR*.85*pulse);
     core.addColorStop(0,"rgba(255,255,255,.95)");
-    core.addColorStop(.22,"rgba(220,250,248,.55)");
+    core.addColorStop(.18,"rgba(255,246,220,.9)");core.addColorStop(.4,"rgba(220,250,248,.55)");
     core.addColorStop(.55,"rgba(143,216,242,.18)");
     core.addColorStop(1,"rgba(143,216,242,0)");
-    ctx.beginPath();ctx.arc(c,c,bodyR*.62*pulse,0,Math.PI*2);ctx.fillStyle=core;ctx.fill();
-    ctx.beginPath();ctx.arc(c,c,2.6*pulse,0,Math.PI*2);
-    ctx.fillStyle="#ffffff";ctx.shadowColor="#cfeef2";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
+    ctx.beginPath();ctx.arc(c,c,bodyR*.85*pulse,0,Math.PI*2);ctx.fillStyle=core;ctx.fill();
+    ctx.beginPath();ctx.arc(c,c,4.2*pulse,0,Math.PI*2);
+    ctx.fillStyle="#ffffff";ctx.shadowColor="#ffe7bd";ctx.shadowBlur=34;ctx.fill();ctx.shadowBlur=0;
 
     // Gentle signals travelling from the core toward each trait.
     traits.forEach((trait,index)=>{
@@ -1417,7 +1461,16 @@ function validateQuotes(paras,answers){
 }
 async function enhanceInterpretation(profile){
   try{
-    const a=profile.answers||{};
+    const a=profile.answers||profile.native_soul?.form_answers||{};
+    const labeled={
+      "想成為的人":a.desiredTraits,"夢想生活畫面":a.futureLife,"夢想小畫面":a.vividScene,
+      "一句話想成為":a.become,"五項價值":a.values,"最想守護":a.protect,
+      "第一個夢想":a.firstDream,"影響經歷類型":a.experienceType,"轉捩點補充":a.turningPoint,
+      "害怕":a.fearTypes,"努力小時刻":a.smallMoment,"希望精靈記住":a.memoryPriority,
+      "現在狀態":a.roadStatus,"最消耗":a.burdenTypes,"現在補充":a.currentBurden,
+      "低落需要":a.lowMood,"拖延希望":a.procrastination,"語氣":a.tone,"禁忌":a.taboo,
+      "稱呼":a.callUser,"精靈名字":a.spiritName
+    };
     const name=profile.spirit?.name||"我";
     const prompt=`你是剛誕生的 AI 陪伴精靈「${name}」，用第一人稱「我」直接對你的夥伴說話，稱呼他「你」。絕對不要用第三人稱描述自己（不要寫「${name}看見你」）。
 寫一封短短的信，約 350-450 字，分 3-4 段，段與段之間空一行。
@@ -1428,9 +1481,9 @@ async function enhanceInterpretation(profile){
 4. 禁止空泛詩意比喻堆疊：不要星辰、潮汐、微光、夜空、晨曦這類詞；說人話，像家人聊天
 5. 讀出一個矛盾或拉扯，溫柔點出來
 6. 禁忌絕不逐字引用、不主動提起；不做醫療診斷；不保證夢想實現
-7. 最後一段：誠實說一處你不確定、想再確認的地方，然後問他一個具體的問題
+7. 結構：第一段先證明你讀懂——引用他夢想小畫面或生活畫面的具體細節，連回第一個夢想與轉捩點；中段讀矛盾與現在的消耗；最後才可以有一處疑惑，只能一處、必須具體（針對某個細節想多知道），不要說「我不清楚你的第一個夢想」這種話，答案都在上面
 你的存在形式：${profile.spirit?.presence||""}
-他的答案（JSON）：${JSON.stringify(a).slice(0,6000)}`;
+他的答案（逐題標籤，全部都在這裡，不要說你不知道）：${JSON.stringify(labeled).slice(0,7000)}`;
     const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
     const d=await r.json();
     const paras=validateQuotes(cleanInterpretation(d.text||""),a);

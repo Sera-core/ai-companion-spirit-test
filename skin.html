@@ -28,7 +28,7 @@
     background:rgba(3,12,19,.66);color:var(--text);font:inherit;outline:none}
   textarea{min-height:92px;resize:vertical;line-height:1.7}
   select option{background:#0b2230}
-  .drop{border:1.5px dashed rgba(125,255,203,.4);border-radius:20px;padding:26px 18px;text-align:center;cursor:pointer;
+  .drop{display:block;border:1.5px dashed rgba(125,255,203,.4);border-radius:20px;padding:26px 18px;text-align:center;cursor:pointer;
     background:rgba(125,255,203,.04);transition:.2s}
   .drop:hover,.drop.over{border-color:var(--mint);background:rgba(125,255,203,.1)}
   .drop img{max-width:100%;max-height:260px;border-radius:16px;display:none;margin:0 auto}
@@ -61,6 +61,19 @@ button{font-size:18px!important}
 .auto-traits{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0}
 .auto-traits .chip{cursor:default}
 .soul-note{padding:14px 16px;border-left:3px solid var(--gold);background:rgba(255,201,120,.07);border-radius:0 16px 16px 0;line-height:1.9;font-size:17px}
+</style><style id="liang-fix2">
+html{font-size:20px}body{font-size:20px!important;line-height:1.9}
+.lead,.hint,.privacy,.summary,.status,.drop .ph,.soul-note{font-size:19px!important;line-height:1.95!important}
+.card h2{font-size:26px!important}label.f{font-size:20px!important}
+textarea,input[type=text],select{font-size:20px!important;padding:16px 18px!important}
+.chip{font-size:18px!important;padding:12px 18px!important}
+button{font-size:20px!important;padding:18px 30px!important}
+.row{align-items:start}.row>div{display:flex;flex-direction:column}.row label.f{min-height:1.6em}
+.row select{height:66px}
+.drop{position:relative;z-index:2;cursor:pointer}
+.drop *{pointer-events:none}
+.other-input{margin-top:10px}
+@media(max-width:640px){html{font-size:18px}body,.lead,.hint{font-size:18px!important}label.f{font-size:19px!important}textarea,input[type=text],select{font-size:18px!important}}
 </style></head>
 <body>
 <div class="wrap">
@@ -74,11 +87,11 @@ button{font-size:18px!important}
     <section class="card">
       <h2>1. 參考圖</h2>
       <p class="hint">可以是網路找的概念圖、動物、家人照片，或任何你想讓精靈參考的畫面。</p>
-      <div class="drop" id="drop">
+      <label class="drop" id="drop" for="file" role="button" tabindex="0" aria-label="選擇參考圖">
         <img id="preview" alt="參考圖預覽">
         <div class="ph" id="dropText">點此選擇圖片，或把圖片拖進來<br>支援 JPG / PNG / WebP</div>
-      </div>
-      <input type="file" id="file" accept="image/*" hidden>
+      </label>
+      <input type="file" id="file" accept="image/*" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <div class="privacy">隱私說明：圖片只留在你的瀏覽器裡處理，不會上傳、不會傳送到任何伺服器。關閉頁面即消失。</div>
 
       <h2 style="margin-top:28px">2. 精靈的靈魂</h2>
@@ -102,28 +115,31 @@ button{font-size:18px!important}
 
       <h2 style="margin-top:26px">4. 風格與聲音</h2>
       <label class="f">皮膚風格</label>
-      <div class="chips" id="styles"></div>
+      <div class="chips" id="styles"></div><input type="text" class="other-input" id="styleOther" placeholder="選了「其他」？描述你想要的風格" style="display:none">
       <div class="row">
         <div>
           <label class="f" for="palette">色調</label>
           <select id="palette">
             <option value="dusk">傍晚海邊</option><option value="mint">薄荷晨光</option>
             <option value="sakura">櫻粉霓虹</option><option value="star">深夜星空</option>
-            <option value="gold">暖金午後</option>
-          </select>
+            <option value="gold">暖金午後</option><option value="other">其他</option>
+          </select><input type="text" class="other-input" id="paletteOther" placeholder="描述你想要的色調" style="display:none">
         </div>
         <div>
           <label class="f" for="mood">氛圍</label>
           <select id="mood">
             <option>溫柔安定</option><option>活潑明亮</option><option>神秘夢幻</option>
-            <option>沉穩可靠</option><option>自由探索</option>
-          </select>
+            <option>沉穩可靠</option><option>自由探索</option><option>其他</option>
+          </select><input type="text" class="other-input" id="moodOther" placeholder="描述你想要的氛圍" style="display:none">
         </div>
       </div>
       <label class="f" for="voice">聲音方向</label>
       <select id="voice">
-        <option>溫柔成熟</option><option>活潑</option><option>沉穩</option><option>安靜</option>
+        <option>溫柔成熟</option><option>活潑</option><option>沉穩</option><option>安靜</option><option>其他</option>
       </select>
+      <input type="text" class="other-input" id="voiceOther" placeholder="描述你想要的聲音，例如：年輕清亮、說話帶笑意" style="display:none">
+      <div class="actions"><button type="button" class="secondary" id="voicePreview">試聽聲音方向</button></div>
+      <p class="hint">試聽用瀏覽器語音唸精靈第一句話，確認語速與音調方向；正式聲音由生成模組完成。</p>
 
       <div class="actions">
         <button id="generate">生成皮膚</button>
@@ -145,7 +161,7 @@ button{font-size:18px!important}
 const $=id=>document.getElementById(id);
 const TRAITS=['溫柔','沉穩','守護','理性','好奇','堅定','創造','學習','安靜','活潑','幽默','勇敢'];
 const TRAIT_COLORS={'溫柔':'#ff8fb8','沉穩':'#8fd8f2','守護':'#ffc978','理性':'#a8c8ea','好奇':'#7dffcb','堅定':'#f2b8a0','創造':'#c4b8ea','學習':'#9be8dd','安靜':'#b8c6e8','活潑':'#ffd79a','幽默':'#ffb8d8','勇敢':'#ff9a8a'};
-const STYLES=['2D動漫','3D','像素','水彩','抽象光流'];
+const STYLES=['2D動漫','3D','像素','水彩','抽象光流','其他'];
 const PALETTES={dusk:['#16283d','#7dffcb','#55dfff','#ff8fb8','#ffc978'],mint:['#0d2b26','#7dffcb','#b9ffe2','#8feaff','#ffe7bd'],
   sakura:['#2b1630','#ff8fb8','#ffc2d6','#c4b8ea','#55dfff'],star:['#0a1026','#c4b8ea','#8fd8f2','#fff3d9','#7dffcb'],
   gold:['#2b1d0d','#ffc978','#ffd79a','#ff8fb8','#7dffcb']};
@@ -153,11 +169,14 @@ let img=null,style='2D動漫';
 const selectedTraits=new Set(['溫柔','沉穩','守護']);
 
 STYLES.forEach(s=>{const c=document.createElement('span');c.className='chip'+(s===style?' on':'');c.textContent=s;
-  c.onclick=()=>{style=s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x.textContent===s))};$('styles').appendChild(c)});
+  c.onclick=()=>{style=s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x.textContent===s));$('styleOther').style.display=s==='其他'?'block':'none'};$('styles').appendChild(c)});
 
 renderAutoTraits();
 const drop=$('drop'),file=$('file');
-drop.onclick=()=>file.click();
+drop.addEventListener('click',ev=>{ev.preventDefault();file.click()});
+drop.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();file.click()}});
+document.addEventListener('dragover',ev=>ev.preventDefault());
+document.addEventListener('drop',ev=>ev.preventDefault());
 ['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
 drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)loadFile(f)});
@@ -273,17 +292,40 @@ async function translateDesc(desc){
   return local;
 }
 
+
+// 「其他」自填顯示切換
+[['palette','paletteOther'],['mood','moodOther'],['voice','voiceOther']].forEach(([sel,inp])=>{
+  const el=$(sel); const sync=()=>{$(inp).style.display=el.value==='其他'||el.value==='other'?'block':'none'};
+  el.addEventListener('change',sync); sync();
+});
+function otherVal(selId,inpId){const v=$(selId).value;return (v==='其他'||v==='other')?($(inpId).value.trim()||'其他'):v}
+// 聲音方向試聽
+$('voicePreview').onclick=()=>{
+  const dir=otherVal('voice','voiceOther');
+  const text=firstWordsAuto||`你好，我是${$('spiritName').value.trim()||'你的精靈'}，我會陪你走在夢想的路上。`;
+  if(!('speechSynthesis' in window)){$('status').textContent='這個瀏覽器不支援語音試聽。';return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text); u.lang='zh-TW';
+  const conf={'溫柔成熟':[.88,1.0],'活潑':[1.12,1.25],'沉穩':[.82,.85],'安靜':[.78,.95]}[dir]||[.95,1.05];
+  u.rate=conf[0]; u.pitch=conf[1];
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('zh'));
+  if(vs.length)u.voice=vs.find(v=>/female|woman|mei|ya|ting/i.test(v.name))||vs[0];
+  u.onend=()=>{$('status').textContent='試聽完成：這是「'+dir+'」方向，正式聲音由生成模組完成。'};
+  $('status').textContent='試聽中：「'+dir+'」方向…';
+  speechSynthesis.speak(u);
+};
+
 $('generate').onclick=async()=>{
   const cv=$('stage'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
   const traits=[...autoTraits];
   const name=$('spiritName').value.trim()||'尚未命名的小精靈';
-  const presence=$('presence').value,voice=$('voice').value,mood=$('mood').value;
+  const presence=$('presence').value,voice=otherVal('voice','voiceOther'),mood=otherVal('mood','moodOther');
   const first=firstWordsAuto,desc=$('desc').value.trim();
-  const paletteText=$('palette').selectedOptions[0].text;
+  const paletteText=otherVal('palette','paletteOther')==='其他'?'傍晚海邊':($('palette').value==='other'?$('paletteOther').value.trim():$('palette').selectedOptions[0].text);
   $('status').textContent='精靈正在具現化…生成模型繪製中，約需十秒。';
   $('generate').disabled=true;
   const descEn=await translateDesc(desc);
-  const prompt=`Japanese anime illustration, high detail, atmospheric story-like quality, front-facing upper body character portrait suitable for Live2D layering, clean lineart, detailed hair strands, bright eyes. Spirit companion character, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}, style: ${style}. Appearance requirements (must follow exactly): ${descEn||'elegant spirit girl by the seaside at dusk, starry sky'}. Original character, not copying any existing character.`;
+  const prompt=`Japanese anime illustration, high detail, atmospheric story-like quality, front-facing upper body character portrait suitable for Live2D layering, clean lineart, detailed hair strands, bright eyes. Spirit companion character, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}, style: ${style==='其他'?($('styleOther').value.trim()||'2D動漫'):style}. Appearance requirements (must follow exactly): ${descEn||'elegant spirit girl by the seaside at dusk, starry sky'}. Original character, not copying any existing character.`;
   try{
     const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
     const d=await r.json();
