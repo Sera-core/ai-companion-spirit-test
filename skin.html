@@ -23,7 +23,8 @@
         <div class="ph" id="dropText">點此選擇圖片，或把圖片拖進來<br>支援 JPG / PNG / WebP</div>
         <input type="file" id="file" accept="image/*" aria-label="選擇參考圖">
       </div>
-      <div class="privacy">隱私說明：圖片只留在你的瀏覽器裡處理，不會上傳、不會傳送到任何伺服器。關閉頁面即消失。</div>
+      <div class="privacy" id="refInfo" style="display:none"></div>
+      <div class="privacy">隱私說明：圖片只留在你的瀏覽器裡處理，不會上傳。系統只在本機擷取主色與明暗，轉成顏色文字加入生成提示；完整風格讀取是下一步。關閉頁面即消失。</div>
 
       <h2 style="margin-top:28px">2. 精靈的靈魂</h2>
       <label class="f" for="spiritName">精靈名字</label>
@@ -40,11 +41,16 @@
 
     <section class="card">
       <h2>3. 外觀微調（選填）</h2>
-      <p class="hint">不用寫長篇敘述。想調整什麼寫一句就好，例如「海藍色頭髮」「長髮」「戴月牙髮飾」，系統會真的照做。</p>
+      <p class="hint">不用寫長篇敘述。想調整什麼寫一句就好，例如「海藍色頭髮」「長髮」「戴月牙髮飾」，或「跟參考圖一樣是狗」，系統會真的照做。</p>
       <label class="f" for="desc">外貌／聲音敘述</label>
-      <textarea id="desc" placeholder="例如：傍晚海邊的顏色，長髮帶一點星光，眼睛溫暖安靜；聲音成熟溫柔，說話不急。"></textarea>
+      <textarea id="desc" placeholder="例如：跟參考圖一樣是狗，毛色溫暖；或傍晚海邊的顏色，長髮帶一點星光。"></textarea>
 
       <h2 style="margin-top:26px">4. 風格與聲音</h2>
+      <label class="f" for="form">精靈形態</label>
+      <select id="form">
+        <option>人形</option><option>動物</option><option>精靈生物</option><option>抽象光流</option>
+      </select>
+      <p class="hint">選「動物」就會生成動物，不會變成人。參考圖是狗、貓等動物時，請選動物並在敘述寫明種類。</p>
       <label class="f">皮膚風格</label>
       <div class="chips" id="styles"></div><input type="text" class="other-input" id="styleOther" placeholder="選了「其他」？描述你想要的風格" style="display:none">
       <div class="row">
@@ -82,8 +88,8 @@
 
   <section class="card" style="margin-top:22px">
     <h2>皮膚預覽</h2>
-    <p class="hint">由生成模型依靈魂特質、你的敘述與風格生成；參考圖僅在本機預覽，不上傳。生成圖為 Live2D 分層的正面原圖。</p>
-    <canvas id="stage" width="800" height="1000"></canvas>
+    <p class="hint">由生成模型依靈魂特質、你的敘述與風格生成。目前參考圖以主色、明暗氛圍與你選的精靈形態影響生成，完整風格讀取是下一步。生成圖為 Live2D 分層的正面原圖。</p>
+    <canvas id="stage" width="1200" height="1500"></canvas>
     <div class="summary" id="summary">填好左邊與上方設定，按「生成皮膚」，精靈就會在這裡具現化。</div>
   </section>
 </div>
@@ -91,7 +97,7 @@
 <script>
 const $=id=>document.getElementById(id);
 const STYLES=['2D動漫','3D','像素','水彩','抽象光流','其他'];
-let img=null,style='2D動漫';
+let img=null,style='2D動漫',refPalette=null;
 
 STYLES.forEach(s=>{const c=document.createElement('span');c.className='chip'+(s===style?' on':'');c.textContent=s;
   c.onclick=()=>{style=s;[...$('styles').children].forEach(x=>x.classList.toggle('on',x.textContent===s));$('styleOther').style.display=s==='其他'?'block':'none'};$('styles').appendChild(c)});
@@ -103,12 +109,41 @@ drop.addEventListener('drop',ev=>{const f=ev.dataTransfer&&ev.dataTransfer.files
 document.addEventListener('dragover',ev=>ev.preventDefault());
 document.addEventListener('drop',ev=>ev.preventDefault());
 file.addEventListener('change',()=>{const f=file.files&&file.files[0];if(f)loadFile(f);file.value=''});
+function colorNameEn(r,g,b){
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510,d=mx-mn;
+  if(d<18)return l<.18?'near-black':l<.42?'dark gray':l<.68?'soft gray':l<.88?'pale gray':'white';
+  let h; if(mx===r)h=((g-b)/d)%6; else if(mx===g)h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; if(h<0)h+=360;
+  const base=h<15||h>=345?'red':h<45?'orange':h<70?'golden yellow':h<95?'yellow-green':h<160?'green':h<195?'teal':h<255?'blue':h<290?'purple':'pink';
+  const tone=l<.25?'deep ':l<.45?'rich ':l>.78?'pale ':'';
+  return tone+base;
+}
+function extractPalette(im){
+  try{
+    const c=document.createElement('canvas');c.width=48;c.height=48;
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,48,48);
+    const data=x.getImageData(0,0,48,48).data,buckets=new Map();let lum=0,sat=0,n=0;
+    for(let i=0;i<data.length;i+=16){
+      const r=data[i],g=data[i+1],b=data[i+2]; if(data[i+3]<128)continue;
+      lum+=(0.2126*r+0.7152*g+0.0722*b)/255; sat+=(Math.max(r,g,b)-Math.min(r,g,b))/255; n++;
+      const key=[r>>5,g>>5,b>>5].join(',');
+      const e=buckets.get(key)||{count:0,r:0,g:0,b:0};e.count++;e.r+=r;e.g+=g;e.b+=b;buckets.set(key,e);
+    }
+    if(!n)return null;
+    const colors=[...buckets.values()].sort((a,b)=>b.count-a.count)
+      .map(e=>colorNameEn(Math.round(e.r/e.count),Math.round(e.g/e.count),Math.round(e.b/e.count)))
+      .filter((v,i,a)=>a.indexOf(v)===i).slice(0,4);
+    const avgL=lum/n,avgS=sat/n;
+    const moodEn=(avgL<.32?'dark, moody low-key lighting':avgL>.68?'bright, airy high-key lighting':'soft balanced lighting')
+      +(avgS>.32?', vivid saturated colors':avgS<.14?', muted desaturated tones':', natural color saturation');
+    return {colors,moodEn};
+  }catch(e){return null}
+}
 function loadFile(f){
   if(!f||!f.type||!f.type.startsWith('image/')){$('status').textContent='請選擇圖片檔案（JPG / PNG / WebP）。';return}
   const reader=new FileReader();
   reader.onload=()=>{
     const im=new Image();
-    im.onload=()=>{img=im;$('preview').src=reader.result;$('preview').style.display='block';$('dropText').style.display='none';
+    im.onload=()=>{img=im;refPalette=extractPalette(im);if(refPalette){const ri=$('refInfo');ri.style.display='block';ri.textContent='已在本機讀取參考圖主色：'+refPalette.colors.join('、')+'，生成時會以這些顏色與明暗氛圍接近參考圖。'}$('preview').src=reader.result;$('preview').style.display='block';$('dropText').style.display='none';
       $('status').textContent='參考圖已載入（僅在本機）。按「生成皮膚」具現化。'};
     im.onerror=()=>{$('status').textContent='這張圖片讀不進來，請換一張 JPG / PNG / WebP。'};
     im.src=reader.result;
@@ -130,7 +165,7 @@ function renderAutoTraits(){
   const box=$('autoTraits'); if(!box)return;
   box.innerHTML=autoTraits.map(t=>`<span class="chip on">${t}</span>`).join('');
 }
-const DESC_MAP=[['海藍色頭髮','sea-blue hair'],['海藍','sea blue'],['深藍','deep indigo blue'],['藍色頭髮','blue hair'],['藍髮','blue hair'],['粉紅','pink'],['粉色','pink'],['銀色頭髮','silver hair'],['銀髮','silver hair'],['金色頭髮','golden blonde hair'],['金髮','golden blonde hair'],['黑髮','black hair'],['白髮','white hair'],['紫色','purple'],['長髮','long flowing hair'],['短髮','short hair'],['雙馬尾','twin tails'],['馬尾','ponytail'],['月牙','crescent moon hair ornament'],['星星','star ornaments'],['星光','starlight sparkles'],['海邊','seaside'],['晚霞','sunset glow'],['星空','starry sky'],['洋裝','elegant layered dress'],['和服','kimono-inspired outfit'],['制服','uniform outfit'],['眼鏡','glasses'],['貓耳','cat ears'],['翅膀','small translucent wings'],['溫柔','gentle expression'],['笑容','warm smile'],['成熟','mature elegant aura'],['可愛','cute'],['帥氣','handsome cool aura']];
+const DESC_MAP=[['跟參考圖一樣是狗','a dog, same animal species as the reference'],['小狗','small dog'],['狗','dog'],['貓咪','cat'],['貓','cat'],['兔子','rabbit'],['狐狸','fox'],['鹿','deer'],['熊','bear'],['鳥','bird'],['龍','dragon'],['動物','animal'],['海藍色頭髮','sea-blue hair'],['海藍','sea blue'],['深藍','deep indigo blue'],['藍色頭髮','blue hair'],['藍髮','blue hair'],['粉紅','pink'],['粉色','pink'],['銀色頭髮','silver hair'],['銀髮','silver hair'],['金色頭髮','golden blonde hair'],['金髮','golden blonde hair'],['黑髮','black hair'],['白髮','white hair'],['紫色','purple'],['長髮','long flowing hair'],['短髮','short hair'],['雙馬尾','twin tails'],['馬尾','ponytail'],['月牙','crescent moon hair ornament'],['星星','star ornaments'],['星光','starlight sparkles'],['海邊','seaside'],['晚霞','sunset glow'],['星空','starry sky'],['洋裝','elegant layered dress'],['和服','kimono-inspired outfit'],['制服','uniform outfit'],['眼鏡','glasses'],['貓耳','cat ears'],['翅膀','small translucent wings'],['溫柔','gentle expression'],['笑容','warm smile'],['成熟','mature elegant aura'],['可愛','cute'],['帥氣','handsome cool aura']];
 function descToEnglish(desc){
   let out=[]; let rest=desc;
   for(const [zh,en] of DESC_MAP){ if(rest.includes(zh)){out.push(en); rest=rest.split(zh).join(' ');} }
@@ -180,7 +215,16 @@ $('generate').onclick=async()=>{
   $('status').textContent='精靈正在具現化…生成模型繪製中，約需十秒。';
   $('generate').disabled=true;
   const descEn=await translateDesc(desc);
-  const prompt=`Japanese anime illustration, high detail, atmospheric story-like quality, front-facing upper body character portrait suitable for Live2D layering, clean lineart, detailed hair strands, bright eyes. Spirit companion character, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}, style: ${style==='其他'?($('styleOther').value.trim()||'2D動漫'):style}. Appearance requirements (must follow exactly): ${descEn||'elegant spirit girl by the seaside at dusk, starry sky'}. Original character, not copying any existing character.`;
+  const form=$('form').value;
+  const FORM_EN={
+    '人形':'MANDATORY FORM: a humanoid spirit character with a human-like face and body, front-facing upper body portrait suitable for Live2D layering',
+    '動物':'MANDATORY FORM: an animal spirit companion. It MUST be a real animal with an animal head, animal body, fur/feathers and animal anatomy. STRICTLY NO human, NO human face, NO human body, NO anthropomorphic human character',
+    '精靈生物':'MANDATORY FORM: a magical non-human spirit creature with an original creature body, STRICTLY NO ordinary human character',
+    '抽象光流':'MANDATORY FORM: an abstract flowing-light spirit made of glowing particles and light ribbons, STRICTLY NO human, NO animal, NO face, NO body'
+  };
+  const defaultDesc={'人形':'elegant spirit character by the seaside at dusk, starry sky','動物':'a gentle animal spirit companion by the seaside at dusk, starry sky','精靈生物':'a small magical spirit creature with glowing markings by the seaside at dusk','抽象光流':'a luminous abstract spirit of flowing light and particles over the sea at dusk'}[form];
+  const refEn=refPalette?` Reference-image influence (must follow): dominant colors are ${refPalette.colors.join(', ')}; ${refPalette.moodEn}. Make the color palette, lighting and overall atmosphere closely inspired by the reference image.`:'';
+  const prompt=`Japanese anime illustration, high detail, atmospheric story-like quality, clean lineart. ${FORM_EN[form]}. Spirit companion, presence: ${presence}, personality traits: ${traits.join(', ')||'gentle'}, mood: ${mood}, color palette: ${paletteText}, style: ${style==='其他'?($('styleOther').value.trim()||'2D動漫'):style}. Appearance requirements (must follow exactly): ${descEn||defaultDesc}.${refEn} Original design, not copying any existing character.`;
   try{
     const r=await fetch("https://spirit-interpret.sera-core1209.workers.dev/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
     const d=await r.json();
@@ -188,13 +232,13 @@ $('generate').onclick=async()=>{
     const im=new Image();
     await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src="data:image/jpeg;base64,"+d.image});
     ctx.fillStyle="#040b12";ctx.fillRect(0,0,W,H);
-    ctx.drawImage(im,0,0,W,H-180);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(im,0,0,W,H-270);
     ctx.textAlign="center";ctx.fillStyle="#f5f7f2";
-    ctx.font='900 44px "Noto Sans TC",sans-serif';ctx.fillText(name,W/2,H-110);
-    ctx.font='700 22px "Noto Sans TC",sans-serif';ctx.fillStyle="#b9ffe2";
-    ctx.fillText(presence+(traits.length?"｜"+traits.join("・"):""),W/2,H-74);
-    if(first){ctx.font='400 21px "Noto Sans TC",sans-serif';ctx.fillStyle="#ffe7bd";wrapText(ctx,"「"+first+"」",W/2,H-40,W-160,30,2)}
-    $('summary').textContent=`精靈：${name}（${presence}）\n特質：${traits.join("、")||"未選"}｜風格：${style}｜色調：${paletteText}｜氛圍：${mood}\n聲音方向：${voice}`+(desc?`\n你的敘述：${desc}`:"")+`\n已由生成模型具現化。此圖為 Live2D 分層原圖，下一步拆層綁定。`;
+    ctx.font='900 66px "Noto Sans TC",sans-serif';ctx.fillText(name,W/2,H-165);
+    ctx.font='700 33px "Noto Sans TC",sans-serif';ctx.fillStyle="#b9ffe2";
+    ctx.fillText(presence+(traits.length?"｜"+traits.join("・"):""),W/2,H-111);
+    if(first){ctx.font='400 32px "Noto Sans TC",sans-serif';ctx.fillStyle="#ffe7bd";wrapText(ctx,"「"+first+"」",W/2,H-60,W-240,45,2)}
+    $('summary').textContent=`精靈：${name}（${presence}｜${form}）\n特質：${traits.join("、")||"未選"}｜風格：${style}｜色調：${paletteText}｜氛圍：${mood}\n聲音方向：${voice}`+(desc?`\n你的敘述：${desc}`:"")+`\n已由生成模型具現化。此圖為 Live2D 分層原圖，下一步拆層綁定。`;
     $('download').disabled=false;
     $('status').textContent="皮膚生成完成。這是真生成，不是風格化預覽。";
   }catch(e){
